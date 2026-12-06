@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { CommonDocumentData } from "@/hooks/useCommonDocument";
-import { cn } from "@/lib/utils";
+import { cn, getAppwriteDownloadUrl } from "@/lib/utils";
 
 /**
  * Three cloud drives over one collection.
@@ -151,7 +151,8 @@ function RowActions({ doc, tone, onPreview, onEdit, onDelete, onEditContent }: R
       </button>
       {doc.file && (
         <a
-          href={doc.file}
+          href={getAppwriteDownloadUrl(doc.file)}
+          download={doc.name || "download"}
           target="_blank"
           rel="noreferrer"
           title="下載"
