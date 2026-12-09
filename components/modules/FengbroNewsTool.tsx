@@ -20,7 +20,6 @@ import { useRecentSearches } from "@/hooks/useRecentSearches";
 import {
   DEFAULT_FENGBRO_NEWS_SITES,
   DEFAULT_FENGBRO_NEWS_SITES_COUNT,
-  FENGBRO_NEWS_QUERY_KEY,
   FENGBRO_NEWS_SITES_KEY,
   fengbroNewsSiteKey,
   guessFengbroNewsAdapter,
@@ -52,21 +51,13 @@ function loadSites(): FengbroNewsSiteConfig[] {
   }
 }
 
-function loadQuery(): string {
-  if (typeof window === "undefined") return "中新地下道";
-  try {
-    return window.localStorage.getItem(FENGBRO_NEWS_QUERY_KEY) || "中新地下道";
-  } catch {
-    return "中新地下道";
-  }
-}
-
 /** Client hard stop so UI never spins forever if server/network hangs. */
 const CLIENT_SEARCH_TIMEOUT_MS = 55_000;
+const TITLE_HINT = "Claude ChatGPT Gemini Grok Muse MiniMax DeepSeek Kimi Qwen Hy GLM Step Command Code OpenCode";
 
 export default function FengbroNewsTool() {
   const [sites, setSites] = useState<FengbroNewsSiteConfig[]>(loadSites);
-  const [query, setQuery] = useState(loadQuery);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<FengbroNewsSearchResult | null>(null);
@@ -103,14 +94,6 @@ export default function FengbroNewsTool() {
       // ignore
     }
   }, [sites]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(FENGBRO_NEWS_QUERY_KEY, query);
-    } catch {
-      // ignore
-    }
-  }, [query]);
 
   const clearDraft = () => {
     setDraftName("");
@@ -487,17 +470,23 @@ export default function FengbroNewsTool() {
 
         <div className="space-y-4 p-4 sm:p-6">
           <div className="rounded-2xl border border-dashed border-sky-200 bg-sky-50/40 p-4">
-            <label className="text-sm font-medium">文章標題包含</label>
+            <label htmlFor="news-title-query" className="text-sm font-medium">文章標題包含</label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void runSearch();
-                }}
-                placeholder="例如 中新地下道"
-                className="min-w-0 flex-1 rounded-xl border border-sky-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
-              />
+              <div className="grid min-w-0 flex-1">
+                <input
+                  id="news-title-query"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) void runSearch();
+                  }}
+                  placeholder={TITLE_HINT}
+                  className="peer col-start-1 row-start-1 min-w-0 rounded-xl border border-sky-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none placeholder:text-transparent focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                />
+                <span aria-hidden="true" className="pointer-events-none invisible relative col-start-1 row-start-1 self-center px-3 py-2.5 text-sm text-muted-foreground peer-placeholder-shown:visible">
+                  {TITLE_HINT}
+                </span>
+              </div>
               <Button
                 type="button"
                 onClick={() => void runSearch()}
@@ -527,7 +516,6 @@ export default function FengbroNewsTool() {
             <p className="mt-2 text-xs text-muted-foreground">
               僅顯示近三年內可判斷日期的新聞；無日期者保留。目前鎖定 {lockedCount}{" "}
               站（並行抓取，單站逾時會略過；常擋爬蟲站優先走 Google News）。
-              範例：標題含「中新地下道」。
             </p>
 
             <div className="mt-3 rounded-2xl border border-sky-100 bg-white/80 px-3 py-3">

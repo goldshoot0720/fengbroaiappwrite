@@ -6,6 +6,43 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
 });
 
+test("news title search opens blank and keeps past searches available separately", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem("fengbro:last-module", "fengbro-news");
+    localStorage.setItem("fengbro.tools.news.query", "舊關鍵字");
+  });
+  const queries = [];
+  await page.route("**/api/fengbro-news/population", (route) => route.fulfill({ json: { regions: [] } }));
+  await page.route("**/api/fengbro-news/bento-stores?*", (route) => route.fulfill({ json: { stores: [] } }));
+  await page.route("**/api/fengbro-news", (route) => {
+    const { q } = route.request().postDataJSON();
+    queries.push(q);
+    return route.fulfill({ json: { query: q, resultCount: 0, siteCount: 1, results: [] } });
+  });
+  await page.goto("/");
+  const field = page.getByRole("textbox", { name: "文章標題包含" });
+  await expect(field).toHaveValue("");
+  const hintText = "Claude ChatGPT Gemini Grok Muse MiniMax DeepSeek Kimi Qwen Hy GLM Step Command Code OpenCode";
+  const hint = page.getByText(hintText, { exact: true });
+  await expect(field).toHaveAttribute("placeholder", hintText);
+  await expect(hint).toBeVisible();
+  expect(await hint.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await field.press("Enter");
+  await expect(page.getByText("請輸入文章標題關鍵字")).toBeVisible();
+  expect(queries).toEqual([]);
+  await field.fill("Qwen");
+  await expect(hint).toBeHidden();
+  await field.press("Enter");
+  const recent = page.getByRole("button", { name: "Qwen", exact: true });
+  await expect(recent).toBeVisible();
+  await page.reload();
+  await expect(field).toHaveValue("");
+  await recent.click();
+  await expect(field).toHaveValue("Qwen");
+  await expect.poll(() => queries).toEqual(["Qwen", "Qwen"]);
+});
+
 test("module search supports keyboard selection, empty results and focus restoration", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
