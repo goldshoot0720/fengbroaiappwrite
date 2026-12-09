@@ -1942,7 +1942,7 @@ export default function SubscriptionManagement() {
             <span className="text-sm text-[var(--muted-foreground)]">
               共 {subscriptions.length} 項
             </span>
-            <span className="text-xs font-medium uppercase tracking-[0.15em] text-[var(--accent-strong)]">
+            <span className="text-sm font-medium text-muted-foreground">
               {getCurrentAccountLabel()}
             </span>
             <span className="surface-inset inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
@@ -1974,46 +1974,41 @@ export default function SubscriptionManagement() {
               : { title: "日期完整度", body: "扣款日期完整度不錯，之後最值得強化的是搜尋與批次整理。", tone: "green" },
         ]}
         toolbar={
-          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 xl:w-auto xl:flex-nowrap">
+          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
             <input ref={importInputRef} type="file" accept=".csv" onChange={handleCsvFileSelect} className="hidden" />
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button variant="outline" onClick={() => importInputRef.current?.click()} className="min-w-[9.25rem] rounded-xl">
-                <Upload className="mr-1 h-4 w-4" />
-                匯入 CSV
+            <Button variant="outline" onClick={() => importInputRef.current?.click()}>
+              <Upload className="mr-1 h-4 w-4" />
+              匯入 CSV
+            </Button>
+            <Button variant="outline" onClick={() => void exportToCSV()}>
+              <Download className="mr-1 h-4 w-4" />
+              匯出 CSV
+            </Button>
+            <Button variant="outline" onClick={() => loadSubscriptions(true)} disabled={loading}>
+              <RefreshCw className={`mr-1 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              重新整理
+            </Button>
+            <Button variant="outline" onClick={() => setTrashOpen(true)}>
+              <Trash2 className="mr-1 h-4 w-4" />
+              垃圾桶 {trashedSubscriptions.length > 0 ? `(${trashedSubscriptions.length})` : ""}
+            </Button>
+            <Button variant="outline" onClick={toggleSelectAll}>
+              {isAllSelected ? "取消全選" : "全選"}
+            </Button>
+            {selectedIds.size > 0 && (
+              <Button onClick={openBulkDeleteModal} variant="destructive">
+                移入垃圾桶 ({selectedIds.size})
               </Button>
-              <Button variant="outline" onClick={() => void exportToCSV()} className="min-w-[9.25rem] rounded-xl">
-                <Download className="mr-1 h-4 w-4" />
-                匯出 CSV
-              </Button>
-              <Button variant="outline" onClick={() => loadSubscriptions(true)} className="min-w-[8.5rem] rounded-xl" disabled={loading}>
-                <RefreshCw className={`mr-1 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-                重新整理
-              </Button>
-              <Button variant="outline" onClick={() => setTrashOpen(true)} className="min-w-[8.5rem] rounded-xl">
-                <Trash2 className="mr-1 h-4 w-4" />
-                垃圾桶 {trashedSubscriptions.length > 0 ? `(${trashedSubscriptions.length})` : ""}
-              </Button>
-            </div>
-            <div className="contents">
-              <Button variant="outline" onClick={toggleSelectAll} className="min-w-[7.5rem] rounded-xl">
-                {isAllSelected ? "取消全選" : "全選"}
-              </Button>
-              {selectedIds.size > 0 && (
-                <Button onClick={openBulkDeleteModal} className="min-w-[8.75rem] rounded-xl bg-red-600 text-white hover:bg-red-700">
-                  移入垃圾桶 ({selectedIds.size})
-                </Button>
-              )}
-              <Button
-                onClick={() => {
-                  resetInlineStates();
-                  setIsInlineAdding(true);
-                }}
-                className="min-w-[12rem] rounded-xl bg-blue-600 px-6 hover:bg-blue-700"
-              >
-                <Plus className="mr-1 h-4 w-4" />
-                新增訂閱
-              </Button>
-            </div>
+            )}
+            <Button
+              onClick={() => {
+                resetInlineStates();
+                setIsInlineAdding(true);
+              }}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              新增訂閱
+            </Button>
           </div>
         }
         voicePanel={

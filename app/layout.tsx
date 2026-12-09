@@ -10,7 +10,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#faf9f5",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#edf1f3" }, { media: "(prefers-color-scheme: dark)", color: "#101b23" }],
 };
 
 export const metadata: Metadata = {

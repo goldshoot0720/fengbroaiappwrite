@@ -32,13 +32,13 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        "workspace-heading flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl lg:text-4xl">
+          <h1 className="font-display tracking-tight text-foreground">
             {title}
           </h1>
           {titleBadge}
@@ -70,8 +70,7 @@ export function SubSectionHeader({
   className,
 }: SubSectionHeaderProps) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <div className="h-7 w-1 rounded-full bg-[var(--accent)]" />
+    <div className={cn("mb-4 flex items-center border-b border-border pb-3", className)}>
       <h2 className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)]">
         {title}
       </h2>
@@ -103,7 +102,7 @@ export function PageTitle({
   }, [showAccountLabel]);
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("workspace-heading space-y-2", className)}>
       {badge ? <div className="flex flex-wrap items-center gap-3">{badge}</div> : null}
       <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
         {title}

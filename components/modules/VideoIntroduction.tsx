@@ -1768,9 +1768,9 @@ export default function VideoIntroduction() {
           description={`找不到「${searchQuery}」相關的影片`}
         />
       ) : viewMode === 'netflix' ? (
-        <div className="mt-4 min-h-[50vh] space-y-8 overflow-hidden rounded-xl bg-[#141414] px-4 pb-10 pt-4 text-white sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="mt-4 min-h-[50vh] space-y-8 overflow-hidden rounded-2xl bg-[var(--console-deck)] px-4 pb-10 pt-4 text-[var(--console-deck-text)] sm:px-6 lg:px-8">
           <div className="-mx-4 mb-2 flex items-center gap-5 border-b border-white/10 px-4 pb-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-            <span className="text-lg font-black tracking-[0.14em] text-[#E50914]">FENGBRO</span>
+            <span className="text-lg font-bold tracking-tight text-[var(--console-signal)]">FENGBRO</span>
             <nav className="no-scrollbar flex items-center gap-4 overflow-x-auto text-[13px] text-white/70">
               <span className="font-semibold text-white">首頁</span>
               {videoCategories.slice(0, 4).map((category) => (

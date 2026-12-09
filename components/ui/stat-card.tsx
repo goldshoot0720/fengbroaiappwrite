@@ -38,12 +38,12 @@ export function StatCard({
           <p className="text-sm text-[var(--muted-foreground)]">
             {title}
           </p>
-          <p className="tabular-nums mt-3 break-words font-display text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl">
+          <p className="tabular-nums mt-2 break-words font-mono text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl">
             {value}
           </p>
         </div>
         {(Icon || iconElement) && (
-          <div className="surface-inset flex size-12 shrink-0 items-center justify-center rounded-xl text-[var(--accent-strong)]">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
             {Icon ? <Icon className="size-5" /> : iconElement}
           </div>
         )}
@@ -65,7 +65,7 @@ export function SimpleStatCard({
   title,
   value,
   icon,
-  bgColor = "bg-white/70 dark:bg-white/5",
+  bgColor = "bg-card",
   textColor = "text-[var(--foreground)]",
   className,
 }: SimpleStatCardProps) {

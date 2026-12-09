@@ -1041,7 +1041,7 @@ RESEND_FROM_EMAIL=${resendConfig.fromEmail}`;
         showAccountLabel={true}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         {/* Appwrite 帳號切換 - 第一欄位 */}
         <CollapsibleSettingsCard
           className="md:col-span-2"

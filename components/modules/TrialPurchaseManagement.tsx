@@ -490,7 +490,7 @@ export default function TrialPurchaseManagement({ onNavigate }: TrialPurchaseMan
 
   return (
     <section className="space-y-6" aria-labelledby="trial-purchase-title">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="workspace-heading flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
           <h1 id="trial-purchase-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
             鋒兄試用／首購

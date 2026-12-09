@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
+  ChevronRight,
   Command,
   LayoutGrid,
   Menu,
@@ -19,6 +20,7 @@ import {
 import EnhancedScrollNavigation from "@/components/ui/enhanced-scroll-navigation";
 import { cn } from "@/lib/utils";
 import { getLastSubmenu, rememberLastSubmenu } from "@/lib/menuSubmenuHistory";
+import { ABOUT_SUBPAGES } from "@/lib/aboutSubpages";
 import { MenuItem } from "@/types";
 
 // These panels are available throughout the console, but they are not part of
@@ -110,8 +112,8 @@ export default function DashboardLayout({
     [currentModule, menuItems]
   );
   const activeLabel = useMemo(
-    () => formatActiveModuleLabel(activeItem, "控制台"),
-    [activeItem]
+    () => formatActiveModuleLabel(activeItem, ABOUT_SUBPAGES.find((item) => item.id === currentModule)?.title ?? "控制台"),
+    [activeItem, currentModule]
   );
 
   useEffect(() => {
@@ -161,8 +163,8 @@ export default function DashboardLayout({
           isMenuOpen={isPickerOpen}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col md:pl-[4.75rem] lg:pl-0">
-          {/* Desktop horizontal top nav */}
+        <div className="flex min-w-0 flex-1 flex-col md:pl-[4.75rem] lg:pl-[var(--module-rail-width)]">
+          {/* Desktop module rail and toolbar */}
           <DesktopTopNav
             onOpenPicker={openPicker}
             isPickerOpen={isPickerOpen}
@@ -200,7 +202,7 @@ export default function DashboardLayout({
           )}
 
           {/* Main content */}
-          <main className="min-w-0 flex-1 px-3 pb-[calc(7.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 md:px-6 md:pb-10 md:pt-6 xl:px-8 xl:pb-12 xl:pt-8">
+          <main id="workspace-main" data-module={currentModule} className="min-w-0 flex-1 px-3 pb-[calc(7.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 md:px-6 md:pb-10 md:pt-6 xl:px-8 xl:pb-12 xl:pt-8">
             <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-3 md:gap-5 xl:gap-6">
               {(currentModule === "home" || currentModule === "dashboard") ? <SleepWarningBanner /> : null}
               {(currentModule === "home" || currentModule === "dashboard") && (
@@ -208,12 +210,9 @@ export default function DashboardLayout({
                   <BirthdayEasterEgg inline />
                 </div>
               )}
-              <div className="surface-panel pad-panel rounded-2xl md:rounded-[20px] xl:rounded-[22px]">
+              <div className="workspace-content min-w-0">
                 {currentModule !== "subscription" ? (
-                  <div className="mb-5 flex flex-col gap-3 border-b border-[var(--line-soft)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--foreground)]">語音 CRUD 管理</p>
-                    </div>
+                  <div className="mb-3 flex justify-end">
                     <GlobalVoiceCommandPanel
                       currentModule={currentModule}
                       menuItems={menuItems}
@@ -241,7 +240,7 @@ export default function DashboardLayout({
 
       <div>
         <DeferredMediaQueues />
-        <div className="pointer-events-none fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-2 z-[var(--z-voice)] flex max-w-[min(560px,calc(100vw-1rem))] flex-col items-end gap-2 sm:bottom-6 sm:right-4 md:bottom-6">
+        <div className="pointer-events-none fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-2 z-[var(--z-voice)] flex flex-col items-end gap-2 md:bottom-5 md:right-3">
           <EnhancedScrollNavigation showThreshold={200} showProgress quickNavItems={[]} docked />
         </div>
       </div>
@@ -250,7 +249,7 @@ export default function DashboardLayout({
 }
 
 // ─────────────────────────────────────────────
-// Desktop Horizontal Top Navigation (2 rows)
+// Desktop module rail and workspace toolbar
 // ─────────────────────────────────────────────
 
 function DeferredMediaQueues() {
@@ -293,7 +292,7 @@ function useTopNavState(
   onModuleChange: (id: string) => void
 ) {
   const activeParent = useMemo(
-    () => findActiveParent(menuItems, currentModule),
+    () => findActiveParent(menuItems, ABOUT_SUBPAGES.some((item) => item.id === currentModule) ? "about" : currentModule),
     [menuItems, currentModule]
   );
 
@@ -346,71 +345,57 @@ function DesktopTopNav({
   menuItems: MenuItem[];
   onModuleChange: (id: string) => void;
 }) {
-  const { activeTopId, subItems, handleTopClick } = useTopNavState(
-    menuItems,
-    currentModule,
-    onModuleChange
-  );
+  const { activeTopId, handleTopClick } = useTopNavState(menuItems, currentModule, onModuleChange);
+  const groupLabel = menuItems.find((item) => item.id === activeTopId)?.label;
 
   return (
-    <header
-      id="desktop-top-nav"
-      className="top-0 z-[var(--z-sticky)] hidden border-b border-[var(--line-soft)] bg-[var(--card)] lg:sticky lg:block"
-    >
-      <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-1.5 px-2 sm:gap-2 sm:px-3 xl:gap-3 xl:px-5">
-        <BrandBlock compact title={activeLabel} />
-        <nav
-          aria-label="主要導覽"
-          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-x-contain py-1 [scrollbar-width:thin]"
-        >
+    <header id="desktop-top-nav" className="sticky top-0 z-[var(--z-sticky)] hidden lg:block">
+      <aside className="console-rail fixed inset-y-0 left-0 flex w-[var(--module-rail-width)] flex-col">
+        <div className="flex min-h-16 items-center border-b border-sidebar-border px-5">
+          <BrandBlock compact title={activeLabel} />
+        </div>
+        <nav aria-label="主要導覽" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
           {menuItems.map((item) => {
-            const isActive = activeTopId === item.id;
+            const active = activeTopId === item.id;
             return (
-              <TopNavTab
-                key={item.id}
-                item={item}
-                isActive={isActive}
-                onClick={() => handleTopClick(item)}
-              />
+              <div key={item.id} className="mb-1">
+                <button
+                  type="button"
+                  className="rail-group"
+                  onClick={() => handleTopClick(item)}
+                  aria-current={active ? "true" : undefined}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  <ChevronRight size={15} className={active ? "ml-auto rotate-90" : "ml-auto"} aria-hidden />
+                </button>
+                {active && item.children?.length ? (
+                  <div role="group" aria-label="子導覽" className="rail-links">
+                    {item.children.map((child) => (
+                      <TopNavTab key={child.id} compact item={child} isActive={currentModule === child.id}
+                        onClick={() => onModuleChange(child.id)} />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </nav>
-        <Button
-          variant="ghost"
-          onClick={onOpenPicker}
-          aria-expanded={isPickerOpen}
-          aria-haspopup="dialog"
-          aria-controls="module-picker"
-          aria-keyshortcuts="Control+K Meta+K"
-          title="搜尋模組（Ctrl K 或 ⌘ K）"
-          className="min-h-11 shrink-0 gap-2"
-        >
-          <Search size={16} /> 搜尋模組
-        </Button>
-        <DesignModeCluster />
-      </div>
-
-      {subItems.length > 1 ? (
-        <div className="border-t border-[var(--line-soft)] bg-[color:var(--panel-soft)]/55">
-          <nav
-            aria-label="子導覽"
-            className="mx-auto flex max-w-[1680px] items-center gap-0.5 overflow-x-auto overscroll-x-contain px-3 py-1 xl:px-5 [scrollbar-width:thin]"
-          >
-            {subItems.map((child) => {
-              const isActive = currentModule === child.id;
-              return (
-                <TopNavTab
-                  key={child.id}
-                  compact
-                  item={child}
-                  isActive={isActive}
-                  onClick={() => onModuleChange(child.id)}
-                />
-              );
-            })}
-          </nav>
+      </aside>
+      <div className="console-topbar">
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          {groupLabel && <><span className="shrink-0 text-muted-foreground">{groupLabel}</span><ChevronRight size={14} aria-hidden /></>}
+          <span className="truncate font-semibold">{activeLabel}</span>
         </div>
-      ) : null}
+        <div className="flex shrink-0 items-center gap-3">
+          <Button variant="outline" onClick={onOpenPicker} aria-expanded={isPickerOpen}
+            aria-haspopup="dialog" aria-controls="module-picker" aria-keyshortcuts="Control+K Meta+K"
+            title="搜尋模組（Ctrl K 或 ⌘ K）">
+            <Search size={16} /> 搜尋模組
+          </Button>
+          <DesignModeCluster />
+        </div>
+      </div>
     </header>
   );
 }
@@ -437,10 +422,10 @@ function TabletRailNav({
   return (
     <aside
       aria-label="模組導覽"
-      className="fixed top-0 left-0 z-[var(--z-sidebar)] hidden h-screen w-[4.75rem] shrink-0 flex-col border-r border-[var(--line-soft)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] md:flex lg:hidden"
+      className="console-rail fixed top-0 left-0 z-[var(--z-sidebar)] hidden h-screen w-[4.75rem] shrink-0 flex-col border-r border-[var(--line-soft)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] md:flex lg:hidden"
     >
       <div className="flex h-14 shrink-0 items-center justify-center border-b border-[var(--line-soft)]">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent-strong)] text-[var(--accent-foreground)] shadow-[var(--shadow-soft)]">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--console-signal)] text-[var(--console-signal-ink)]">
           <Command size={14} />
         </div>
       </div>
@@ -617,14 +602,9 @@ function TopNavTab({
 
 function DesignModeCluster() {
   return (
-    <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--line-strong)] bg-white/60 px-2 py-2 dark:bg-white/5">
+    <div role="group" aria-label="顯示設定" className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--line-strong)] bg-card px-1">
       <ThemeToggleCompact />
       <DensityToggleCompact />
-      <div className="hidden min-w-0 pr-1.5 leading-none xl:block">
-        <p className="whitespace-nowrap text-xs font-medium text-[var(--muted-foreground)]">
-          Design mode
-        </p>
-      </div>
     </div>
   );
 }
@@ -640,7 +620,7 @@ function BrandBlock({
     <div className={cn("flex min-w-0 items-center gap-2", compact && "shrink-0")}>
       <div
         className={cn(
-          "flex shrink-0 items-center justify-center bg-[var(--accent-strong)] text-[var(--accent-foreground)] shadow-[var(--shadow-soft)]",
+          "flex shrink-0 items-center justify-center bg-[var(--console-signal)] text-[var(--console-signal-ink)]",
           compact
             ? "size-8 rounded-lg"
             : "size-9 rounded-xl"
@@ -653,7 +633,7 @@ function BrandBlock({
           className={cn(
             "text-[var(--muted-foreground)]",
             compact
-              ? "whitespace-nowrap text-xs font-medium leading-none"
+              ? "whitespace-nowrap text-base font-semibold leading-none"
               : "truncate whitespace-nowrap text-sm font-medium"
           )}
         >
@@ -687,7 +667,7 @@ function MobileHeader({
   onOpenPicker: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--line-soft)] bg-[var(--card)] pt-[env(safe-area-inset-top)] md:static md:hidden">
+    <header className="console-mobile-head sticky top-0 z-[var(--z-sticky)] border-b border-[var(--line-soft)] bg-[var(--card)] pt-[env(safe-area-inset-top)] md:static md:hidden">
       <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-3 px-3">
         <BrandBlock title={activeLabel} />
         <div className="flex shrink-0 items-center gap-1.5">
@@ -700,7 +680,7 @@ function MobileHeader({
             aria-haspopup="dialog"
             aria-controls="module-picker"
             aria-label="開啟選單"
-            className="size-11 rounded-full border border-[var(--line-strong)] bg-[color:var(--panel-strong)] text-[var(--foreground)] hover:bg-[color:var(--panel-soft)]"
+            className="size-11 rounded-lg border border-[var(--line-strong)] bg-[color:var(--panel-strong)] text-[var(--foreground)] hover:bg-[color:var(--panel-soft)]"
           >
             <Menu size={18} />
           </Button>

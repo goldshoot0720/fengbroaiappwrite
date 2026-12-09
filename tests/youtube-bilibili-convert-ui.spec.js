@@ -16,7 +16,7 @@ for (const [device, width] of [["desktop", 1440], ["mobile", 390]]) {
   test(device + " remembers URLs and restores them to the chosen field", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    const summary = page.locator("summary").filter({ hasText: "最近瀏覽紀錄" });
+    const summary = page.getByRole("button", { name: /最近瀏覽紀錄/ });
     const input = page.getByRole("textbox", { name: "影片網址", exact: true });
     await input.fill(sample + "?vd_source=tracking");
     await input.press("Tab");
@@ -31,9 +31,14 @@ for (const [device, width] of [["desktop", 1440], ["mobile", 390]]) {
     await expect(openVideo).toHaveCount(1);
     await page.getByRole("button", { name: "清除網址", exact: true }).click();
     await expect(openVideo).toBeVisible();
-    await page.getByRole("button", { name: "清空瀏覽紀錄" }).click();
+    await summary.click();
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    const clearHistory = page.getByRole("button", { name: "清空瀏覽紀錄" });
+    await clearHistory.click();
+    await expect(clearHistory).toBeDisabled();
     await page.reload();
     await summary.click();
+    await expect(page.getByText("目前沒有瀏覽紀錄。")).toBeVisible();
     await expect(openVideo).toHaveCount(0);
     const bounds = await page.locator("section[aria-labelledby='ytbili-heading']").boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);

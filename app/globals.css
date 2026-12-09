@@ -1,10 +1,3 @@
-/* Hallmark · checked: 2026-11-24 · genre: editorial (inferred)
- * shape: app screen · floor: 0 FAIL · fixed: 9 (10a, 26a, 30a, 33, 40, 48, 54, 56, 67) · structural: 0 printed
- * built: the project · redesign: polish · v2.0.0
- * finish-review: subagent · 5 findings · 5 resolved · gap: none */
-/* Hallmark · dismissed 74 · home status rows keep red amber and emerald for expiry and capacity, not a brand swatch */
-/* Hallmark · answered F18 · theme and density icon buttons on the console measure 38px from the 106.25 percent root, inside the 32 to 40 app control range */
-/* Hallmark · dropped 2026, 2027 · gate 66 names the version credit beside the design-mode toggles */
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -56,27 +49,19 @@
   --firecracker-distance: -12rem;
 }
 
-/*
- * Warm neutral remap.
- *
- * Hundreds of call sites still reach for the stock gray / slate / zinc /
- * neutral / stone ramps. Rather than rewrite every one, re-point the ramps
- * themselves onto a single warm paper neutral so cool blue-grays stop fighting
- * the clay palette. Lightness matches the original ramp step for step, so
- * every existing contrast pairing survives unchanged.
- */
+/* Shared neutral ramp for existing gray, slate, zinc, neutral and stone utilities. */
 @theme {
-  --color-gray-50: oklch(0.978 0.004 92);
-  --color-gray-100: oklch(0.961 0.005 92);
-  --color-gray-200: oklch(0.921 0.007 92);
-  --color-gray-300: oklch(0.868 0.009 92);
-  --color-gray-400: oklch(0.702 0.011 92);
-  --color-gray-500: oklch(0.556 0.012 90);
-  --color-gray-600: oklch(0.452 0.011 88);
-  --color-gray-700: oklch(0.378 0.009 88);
-  --color-gray-800: oklch(0.286 0.007 90);
-  --color-gray-900: oklch(0.216 0.005 90);
-  --color-gray-950: oklch(0.152 0.004 90);
+  --color-gray-50: oklch(0.978 0.014 235);
+  --color-gray-100: oklch(0.961 0.014 235);
+  --color-gray-200: oklch(0.921 0.014 235);
+  --color-gray-300: oklch(0.868 0.014 235);
+  --color-gray-400: oklch(0.702 0.014 235);
+  --color-gray-500: oklch(0.556 0.014 235);
+  --color-gray-600: oklch(0.452 0.014 235);
+  --color-gray-700: oklch(0.378 0.014 235);
+  --color-gray-800: oklch(0.286 0.014 235);
+  --color-gray-900: oklch(0.216 0.014 235);
+  --color-gray-950: oklch(0.152 0.014 235);
 
   --color-slate-50: var(--color-gray-50);
   --color-slate-100: var(--color-gray-100);
@@ -126,17 +111,14 @@
   --color-stone-900: var(--color-gray-900);
   --color-stone-950: var(--color-gray-950);
 
-  /* The light amber steps were pure yellow; pull them toward warm sand so
-     highlight surfaces read as tinted paper instead of highlighter. */
+  /* Signal and warning surfaces. */
   --color-amber-50: oklch(0.976 0.016 78);
   --color-amber-100: oklch(0.953 0.038 74);
   --color-amber-200: oklch(0.914 0.072 69);
   --color-amber-300: oklch(0.869 0.108 63);
   --color-amber-400: oklch(0.807 0.135 57);
 
-  /* Muted spectrum: same lightness, lower chroma. The stock ramps read as
-     dye next to clay and cream, so every chromatic family is pulled back
-     toward the ground. Red keeps most of its bite - danger has to shout. */
+  /* Status, chart and content colors retain their semantic hues. */
   --color-red-50: oklch(0.971 0.011 17.38);
   --color-red-100: oklch(0.936 0.0272 17.717);
   --color-red-200: oklch(0.885 0.0527 18.334);
@@ -346,8 +328,8 @@
   --text-xs--line-height: 1.25rem;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.4rem;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.65rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55rem;
   --text-lg: 1.1875rem;
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.3125rem;
@@ -357,7 +339,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans, "Segoe UI Variable Text", "PingFang TC", "Microsoft JhengHei", sans-serif);
   --font-mono: var(--font-geist-mono, "SFMono-Regular", Consolas, "Liberation Mono", monospace);
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif;
+  --font-display: var(--font-interface);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -393,86 +375,88 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
-  --radius-sm: calc(var(--radius) - 6px);
+  --radius-sm: 0.25rem;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
+  --radius-xl: 0.625rem;
   --radius-2xl: var(--radius-2xl);
   --radius-3xl: var(--radius-3xl);
 }
 
 :root {
-  /* Corners: composed, not bubbly. Only the curve changes — every box keeps
-     its exact width, height and position. */
-  --radius: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
+  --font-interface: "Segoe UI Variable Display", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: var(--font-interface);
+  --radius: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
   --radius-pill: 999px;
+  --module-rail-width: clamp(11.5rem, 15vw, 14.5rem);
 
-  /* The weekly routine register keeps the same ink and paper in both themes. */
-  --routine-cover-ink: #faf7e9;
-  --routine-cover-dim: #d4e0cf;
-  --routine-cover-ground: #263f37;
-  --routine-cover-rule: #60786b;
-  --routine-today-paper: #f2d69b;
-  --routine-veil: rgb(16 25 21 / 58%);
+  --console-deck: #182b36;
+  --console-deck-text: #f1f6f6;
+  --console-deck-muted: #b8cad3;
+  --console-deck-line: #455e6c;
+  --console-signal: #f3bc60;
+  --console-signal-ink: #302211;
+  --console-log: #101e27;
 
-  /* Warm paper ground, ink text, clay accent */
-  --background: oklch(0.97 0.005 92);
-  --foreground: oklch(0.26 0.008 75);
-  --card: oklch(0.99 0.003 95);
-  --card-foreground: oklch(0.26 0.008 75);
-  --popover: oklch(0.993 0.003 95);
-  --popover-foreground: oklch(0.26 0.008 75);
-  --primary: oklch(0.52 0.135 40);
-  --primary-foreground: oklch(0.985 0.005 90);
-  --secondary: oklch(0.935 0.008 92);
-  --secondary-foreground: oklch(0.28 0.01 78);
-  --muted: oklch(0.948 0.007 92);
-  /* Darker muted for AA secondary text on warm paper */
-  --muted-foreground: oklch(0.475 0.012 82);
-  --accent: oklch(0.7 0.13 42);
-  --accent-foreground: oklch(0.21 0.028 42);
-  --destructive: oklch(0.545 0.175 27);
-  --border: oklch(0.892 0.008 90);
-  --input: oklch(0.915 0.007 90);
-  --ring: oklch(0.42 0.11 42);
+  --background: #edf1f3;
+  --foreground: #182b36;
+  --card: #fcfdfd;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #234d60;
+  --primary-foreground: #ffffff;
+  --secondary: #e1e9ed;
+  --secondary-foreground: var(--foreground);
+  --muted: #eaf0f2;
+  --muted-foreground: #4b616e;
+  --accent: var(--console-signal);
+  --accent-foreground: var(--console-signal-ink);
+  --accent-strong: #815313;
+  --destructive: #ae3736;
+  --border: #c8d4da;
+  --input: #aebec7;
+  --ring: #19688a;
+  --success: #226844;
+  --success-foreground: #f1f9f4;
+  --warning: #e8aa45;
+  --warning-foreground: #402b0e;
+  --info: #265f80;
+  --info-foreground: #f0f7fb;
+  --chart-1: #b4731a;
+  --chart-2: #297d78;
+  --chart-3: #467da1;
+  --chart-4: #89729d;
+  --chart-5: #ad5c68;
 
-  --success: oklch(0.47 0.09 155);
-  --success-foreground: oklch(0.98 0.01 155);
-  --warning: oklch(0.74 0.125 62);
-  --warning-foreground: oklch(0.27 0.045 55);
-  --info: oklch(0.52 0.065 245);
-  --info-foreground: oklch(0.98 0.008 245);
+  --sidebar: var(--console-deck);
+  --sidebar-foreground: var(--console-deck-text);
+  --sidebar-primary: var(--console-signal);
+  --sidebar-primary-foreground: var(--console-signal-ink);
+  --sidebar-accent: #284351;
+  --sidebar-accent-foreground: var(--console-deck-text);
+  --sidebar-border: var(--console-deck-line);
+  --sidebar-ring: var(--console-signal);
 
-  /* Clay · sage · slate · sand · plum */
-  --chart-1: oklch(0.68 0.135 42);
-  --chart-2: oklch(0.62 0.075 155);
-  --chart-3: oklch(0.58 0.065 245);
-  --chart-4: oklch(0.76 0.105 78);
-  --chart-5: oklch(0.6 0.11 350);
-  --sidebar: oklch(0.985 0.004 92);
-  --sidebar-foreground: oklch(0.26 0.008 75);
-  --sidebar-primary: oklch(0.52 0.135 40);
-  --sidebar-primary-foreground: oklch(0.985 0.005 90);
-  --sidebar-accent: oklch(0.938 0.008 92);
-  --sidebar-accent-foreground: oklch(0.26 0.008 75);
-  --sidebar-border: oklch(0.895 0.008 90);
-  --sidebar-ring: oklch(0.68 0.125 42);
-
-  --panel-strong: rgba(255, 254, 251, 0.94);
-  --panel-soft: rgba(250, 249, 244, 0.8);
-  --panel-veil: rgba(250, 249, 245, 0.86);
-  --line-soft: rgba(61, 56, 47, 0.09);
-  --line-strong: rgba(61, 56, 47, 0.15);
-  --accent-strong: oklch(0.585 0.14 41);
-  --scrim: rgba(28, 24, 20, 0.4);
-  --grid-line: rgba(61, 56, 47, 0.05);
-  --video-scrim: linear-gradient(to top, rgba(28, 22, 18, 0.82), rgba(28, 22, 18, 0.4), transparent);
-  /* Hairline elevation. Blur stays under 24px so the edge is the border, not a glow. */
-  --shadow-soft: 0 1px 2px rgba(45, 40, 32, 0.06);
-  --shadow-strong: 0 2px 8px rgba(45, 40, 32, 0.08);
-  --shadow-dock: 0 -1px 2px rgba(45, 40, 32, 0.08);
+  --panel-strong: var(--card);
+  --panel-soft: var(--muted);
+  --panel-veil: var(--card);
+  --line-soft: var(--border);
+  --line-strong: var(--input);
+  --scrim: rgb(11 24 33 / 46%);
+  --grid-line: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --video-scrim: linear-gradient(to top, rgb(9 19 26 / 86%), rgb(9 19 26 / 46%), transparent);
+  --shadow-soft: 0 1px 2px rgb(18 40 54 / 5%);
+  --shadow-strong: 0 5px 18px rgb(18 40 54 / 11%);
+  --shadow-dock: 0 -2px 8px rgb(18 40 54 / 8%);
+  --routine-cover-ink: var(--console-deck-text);
+  --routine-cover-dim: var(--console-deck-muted);
+  --routine-cover-ground: var(--console-deck);
+  --routine-cover-rule: var(--console-deck-line);
+  --routine-today-paper: var(--console-signal);
+  --routine-veil: var(--scrim);
 
   /* Density (comfortable default) */
   --pad-panel: 1.25rem;
@@ -512,57 +496,35 @@ html[data-density="compact"] {
 }
 
 html[data-theme="dark"] {
-  --background: oklch(0.212 0.005 90);
-  --foreground: oklch(0.945 0.005 92);
-  --card: oklch(0.258 0.005 90);
-  --card-foreground: oklch(0.945 0.005 92);
-  --popover: oklch(0.272 0.005 90);
-  --popover-foreground: oklch(0.945 0.005 92);
-  --primary: oklch(0.72 0.125 42);
-  --primary-foreground: oklch(0.2 0.02 42);
-  --secondary: oklch(0.305 0.006 90);
-  --secondary-foreground: oklch(0.945 0.005 92);
-  --muted: oklch(0.278 0.005 90);
-  --muted-foreground: oklch(0.735 0.008 92);
-  --accent: oklch(0.715 0.125 42);
-  --accent-foreground: oklch(0.2 0.025 42);
-  --destructive: oklch(0.66 0.16 27);
-  --border: oklch(0.352 0.006 90);
-  --input: oklch(0.335 0.006 90);
-  --ring: oklch(0.715 0.125 42);
-
-  --success: oklch(0.72 0.1 155);
-  --success-foreground: oklch(0.18 0.02 155);
-  --warning: oklch(0.79 0.11 65);
-  --warning-foreground: oklch(0.22 0.04 60);
-  --info: oklch(0.72 0.065 245);
-  --info-foreground: oklch(0.18 0.02 245);
-
-  --chart-1: oklch(0.73 0.13 42);
-  --chart-2: oklch(0.71 0.08 155);
-  --chart-3: oklch(0.7 0.07 245);
-  --chart-4: oklch(0.8 0.1 78);
-  --chart-5: oklch(0.7 0.11 350);
-  --sidebar: oklch(0.238 0.005 90);
-  --sidebar-foreground: oklch(0.945 0.005 92);
-  --sidebar-primary: oklch(0.72 0.125 42);
-  --sidebar-primary-foreground: oklch(0.2 0.02 42);
-  --sidebar-accent: oklch(0.29 0.005 90);
-  --sidebar-accent-foreground: oklch(0.945 0.005 92);
-  --sidebar-border: oklch(0.345 0.006 90);
-  --sidebar-ring: oklch(0.715 0.125 42);
-
-  --panel-strong: rgba(48, 48, 46, 0.92);
-  --panel-soft: rgba(40, 40, 38, 0.78);
-  --panel-veil: rgba(38, 38, 36, 0.86);
-  --line-soft: rgba(245, 240, 230, 0.09);
-  --line-strong: rgba(245, 240, 230, 0.15);
-  --accent-strong: oklch(0.755 0.13 42);
-  --scrim: rgba(12, 10, 8, 0.62);
-  --grid-line: rgba(245, 240, 230, 0.035);
-  --shadow-soft: 0 1px 2px rgba(12, 10, 8, 0.45);
-  --shadow-strong: 0 2px 8px rgba(12, 10, 8, 0.5);
-  --shadow-dock: 0 -1px 2px rgba(12, 10, 8, 0.5);
+  color-scheme: dark;
+  --background: #101b23;
+  --foreground: #e5eef1;
+  --card: #192932;
+  --primary: #9ad1e3;
+  --primary-foreground: #102a38;
+  --secondary: #2a3d48;
+  --muted: #20323d;
+  --muted-foreground: #b2c4ce;
+  --accent-strong: #efbc69;
+  --destructive: #f08d86;
+  --border: #384e5b;
+  --input: #546a78;
+  --ring: #8ed2eb;
+  --success: #81cba1;
+  --success-foreground: #112c1e;
+  --warning: #efbc69;
+  --warning-foreground: #302211;
+  --info: #89c2db;
+  --info-foreground: #112732;
+  --chart-1: #efbc69;
+  --chart-2: #77bab2;
+  --chart-3: #88b7d2;
+  --chart-4: #bba4d2;
+  --chart-5: #d993a1;
+  --scrim: rgb(3 11 17 / 68%);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 18%);
+  --shadow-strong: 0 6px 20px rgb(0 0 0 / 30%);
+  --shadow-dock: 0 -2px 8px rgb(0 0 0 / 22%);
 }
 
 @layer base {
@@ -574,7 +536,7 @@ html[data-theme="dark"] {
     overflow-x: clip;
     scroll-behavior: smooth;
     /* Comfortable default; compact density keeps tighter chrome but same type */
-    font-size: 106.25%; /* 17px when browser default is 16px */
+    font-size: 100%;
   }
 
   body {
@@ -603,7 +565,7 @@ html[data-theme="dark"] {
   h2,
   h3,
   h4 {
-    font-family: var(--font-display, "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif);
+    font-family: var(--font-interface);
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -629,7 +591,7 @@ html[data-theme="dark"] {
   }
 
   ::-webkit-scrollbar-thumb {
-    /* Quiet neutral thumb — the clay accent stays reserved for meaning */
+    /* Keep scrolling controls distinct from action buttons. */
     background: color-mix(in oklab, var(--foreground) 20%, transparent);
     border-radius: 999px;
   }
@@ -648,12 +610,102 @@ html[data-theme="dark"] {
 }
 
 @layer components {
+  .console-rail, .console-mobile-head, .home-attention {
+    --card-foreground: var(--console-deck-text);
+    --input: var(--console-deck-line);
+    --card: var(--console-deck);
+    --foreground: var(--console-deck-text);
+    --muted-foreground: var(--console-deck-muted);
+    --panel-soft: var(--sidebar-accent);
+    --panel-strong: var(--console-deck);
+    --line-soft: var(--console-deck-line);
+    --line-strong: var(--console-deck-line);
+    --accent-strong: var(--console-signal);
+    --ring: var(--console-signal);
+    background: var(--console-deck);
+    color: var(--console-deck-text);
+  }
+
+  .rail-group {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.7rem 0.65rem;
+    border-radius: var(--radius);
+    color: var(--console-deck-text);
+    font-weight: 600;
+    text-align: start;
+  }
+  .rail-group:hover, .rail-group[aria-current] { background: var(--sidebar-accent); }
+  .rail-group[aria-current] > svg:first-child { color: var(--console-signal); }
+  .rail-links {
+    display: grid;
+    gap: 2px;
+    margin: 0.25rem 0 0.65rem 0.85rem;
+    padding-inline-start: 0.55rem;
+    border-inline-start: 1px solid var(--console-deck-line);
+  }
+  .rail-links .nav-item { min-height: 2.3rem; padding-block: 0.4rem; border-radius: var(--radius-sm); }
+  .console-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4rem;
+    padding-inline: clamp(1.5rem, 2vw, 2rem);
+    background: var(--card);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .workspace-heading {
+    min-width: 0;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .workspace-heading h1 {
+    font-family: var(--font-interface);
+    font-size: clamp(1.65rem, 2.8vw, 2.5rem);
+    line-height: 1.18;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .workspace-content {
+    font-variant-numeric: tabular-nums;
+  }
+  .workspace-content :where(th) {
+    font-weight: 600;
+    text-align: start;
+  }
+  .workspace-content :where(table) {
+    font-variant-numeric: tabular-nums;
+  }
+  .workspace-content :where(thead) {
+    background: var(--panel-soft);
+    color: var(--muted-foreground);
+  }
+  .scroll-position {
+    display: grid;
+    justify-items: center;
+    min-width: 2.75rem;
+    padding: 0.3rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+  .scroll-position strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    .rail-group, .rail-links button { transition: none; }
+  }
+
   .font-display {
-    font-family: var(--font-display, "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif);
+    font-family: var(--font-interface);
   }
 
   .text-display-xl {
-    font-family: var(--font-display, "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif);
+    font-family: var(--font-interface);
     font-size: clamp(2rem, 1.5rem + 1.2vw, 2.5rem);
     line-height: 1.15;
     letter-spacing: -0.02em;
@@ -661,7 +713,7 @@ html[data-theme="dark"] {
   }
 
   .text-display-l {
-    font-family: var(--font-display, "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif);
+    font-family: var(--font-interface);
     font-size: clamp(1.75rem, 1.4rem + 0.8vw, 2rem);
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -669,7 +721,7 @@ html[data-theme="dark"] {
   }
 
   .text-display-m {
-    font-family: var(--font-display, "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", serif);
+    font-family: var(--font-interface);
     font-size: 1.5rem;
     line-height: 1.25;
     letter-spacing: -0.015em;
@@ -696,7 +748,7 @@ html[data-theme="dark"] {
     }
 
     .surface-panel {
-      border-radius: 0.875rem;
+      border-radius: var(--radius-2xl);
       box-shadow: var(--shadow-soft);
     }
   }
@@ -717,7 +769,7 @@ html[data-theme="dark"] {
   }
 
   .nav-item-active {
-    /* A flat clay chip: one accent, no gradient, no float */
+    /* Shared selected state. */
     background: var(--accent);
     color: var(--accent-foreground);
     box-shadow: none;
@@ -733,11 +785,6 @@ html[data-theme="dark"] {
     }
   }
 
-  /*
-   * Surfaces read as paper, not glass: a flat warm fill, one hairline, and a
-   * shadow you have to look for. Blur is kept only where a surface genuinely
-   * floats over scrolling content.
-   */
   /*
    * No backdrop-filter here: it would make the panel the containing block for
    * every position:fixed descendant, so each page's modals (匯入預覽 etc.)

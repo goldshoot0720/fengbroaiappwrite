@@ -69,7 +69,7 @@ test("desktop top menu smoke test", async ({ page }) => {
   await page.waitForTimeout(1200);
 
   const topNav = await getDesktopTopNav(page);
-  await expect(topNav.getByText("Design Mode")).toBeVisible();
+  await expect(topNav.getByRole("group", { name: "顯示設定" })).toBeVisible();
 
   for (const label of topLevelMenus) {
     const button = topNav.getByRole("button", { name: label }).first();

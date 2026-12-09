@@ -111,35 +111,9 @@ export default function EnhancedScrollNavigation({
       <div className={`pointer-events-none flex flex-col gap-3 ${docked ? "items-end" : "items-center"}`}>
         {/* 滾動進度指示器（僅顯示，不攔截點擊） */}
         {showProgress && (
-          <div className="pointer-events-none relative">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)]">
-              <div className="text-xs font-semibold text-[var(--foreground)]">
-                {Math.round(scrollProgress)}%
-              </div>
-            </div>
-            <svg className="absolute inset-0 h-14 w-14 -rotate-90" aria-hidden="true">
-              <circle
-                cx="28"
-                cy="28"
-                r="24"
-                stroke="currentColor"
-                strokeWidth="2"
-                fill="none"
-                className="text-[var(--line-strong)]"
-              />
-              <circle
-                cx="28"
-                cy="28"
-                r="24"
-                stroke="currentColor"
-                strokeWidth="2"
-                fill="none"
-                strokeDasharray={`${2 * Math.PI * 24}`}
-                strokeDashoffset={`${2 * Math.PI * 24 * (1 - scrollProgress / 100)}`}
-                className="text-[var(--accent)]"
-                strokeLinecap="round"
-              />
-            </svg>
+          <div className="scroll-position" title="頁面捲動位置">
+            <span>頁面</span>
+            <strong>{Math.round(scrollProgress)}%</strong>
           </div>
         )}
 
@@ -151,7 +125,7 @@ export default function EnhancedScrollNavigation({
               onClick={() => setShowQuickNav(!showQuickNav)}
               size="sm"
               variant={showQuickNav ? "default" : "outline"}
-              className={`h-12 w-12 touch-manipulation rounded-full transition-impeccable active:scale-[0.97] sm:h-14 sm:w-14 ${
+              className={`h-11 w-11 touch-manipulation rounded-lg transition-impeccable active:scale-[0.97] sm:h-11 sm:w-11 ${
                 showQuickNav
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--shadow-soft)]"
                   : "border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-[var(--shadow-soft)] hover:bg-[var(--panel-strong)]"
@@ -167,7 +141,7 @@ export default function EnhancedScrollNavigation({
             <Button
               onClick={scrollToTop}
               size="sm"
-              className="group h-12 w-12 touch-manipulation rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--shadow-soft)] transition-impeccable active:scale-[0.97] sm:h-14 sm:w-14"
+              className="group h-11 w-11 touch-manipulation rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--shadow-soft)] transition-impeccable active:scale-[0.97] sm:h-11 sm:w-11"
               title="跳轉至頂部"
             >
               <ArrowUp size={18} className="group-hover:-translate-y-0.5 transition-transform duration-200" />
@@ -179,7 +153,7 @@ export default function EnhancedScrollNavigation({
             <Button
               onClick={scrollToBottom}
               size="sm"
-              className="group h-12 w-12 touch-manipulation rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] shadow-[var(--shadow-soft)] transition-impeccable active:scale-[0.97] sm:h-14 sm:w-14"
+              className="group h-11 w-11 touch-manipulation rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] shadow-[var(--shadow-soft)] transition-impeccable active:scale-[0.97] sm:h-11 sm:w-11"
               title="跳轉至底部"
             >
               <ArrowDown size={18} className="group-hover:translate-y-0.5 transition-transform duration-200" />

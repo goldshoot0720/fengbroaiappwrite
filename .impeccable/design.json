@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T05:40:17.812Z",
+  "title": "鋒兄 AI Appwrite 設計系統",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "深藍綠",
+        "canonical": "#234d60",
+        "tonalRamp": [
+          "oklch(15% 0.0566 229.94)",
+          "oklch(26% 0.0566 229.94)",
+          "oklch(38% 0.0566 229.94)",
+          "oklch(49% 0.0566 229.94)",
+          "oklch(61% 0.0566 229.94)",
+          "oklch(72% 0.0566 229.94)",
+          "oklch(84% 0.0566 229.94)",
+          "oklch(95% 0.0566 229.94)"
+        ]
+      },
+      "primary-ink": {
+        "role": "neutral",
+        "displayName": "白色按鈕文字",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(26% 0.0000 0.00)",
+          "oklch(38% 0.0000 0.00)",
+          "oklch(49% 0.0000 0.00)",
+          "oklch(61% 0.0000 0.00)",
+          "oklch(72% 0.0000 0.00)",
+          "oklch(84% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
+        ]
+      },
+      "signal": {
+        "role": "secondary",
+        "displayName": "琥珀",
+        "canonical": "#f3bc60",
+        "tonalRamp": [
+          "oklch(15% 0.1263 78.36)",
+          "oklch(26% 0.1263 78.36)",
+          "oklch(38% 0.1263 78.36)",
+          "oklch(49% 0.1263 78.36)",
+          "oklch(61% 0.1263 78.36)",
+          "oklch(72% 0.1263 78.36)",
+          "oklch(84% 0.1263 78.36)",
+          "oklch(95% 0.1263 78.36)"
+        ]
+      },
+      "signal-ink": {
+        "role": "neutral",
+        "displayName": "琥珀底文字",
+        "canonical": "#302211",
+        "tonalRamp": [
+          "oklch(15% 0.0354 70.67)",
+          "oklch(26% 0.0354 70.67)",
+          "oklch(38% 0.0354 70.67)",
+          "oklch(49% 0.0354 70.67)",
+          "oklch(61% 0.0354 70.67)",
+          "oklch(72% 0.0354 70.67)",
+          "oklch(84% 0.0354 70.67)",
+          "oklch(95% 0.0354 70.67)"
+        ]
+      },
+      "deck": {
+        "role": "neutral",
+        "displayName": "石墨藍",
+        "canonical": "#182b36",
+        "tonalRamp": [
+          "oklch(15% 0.0321 235.00)",
+          "oklch(26% 0.0321 235.00)",
+          "oklch(38% 0.0321 235.00)",
+          "oklch(49% 0.0321 235.00)",
+          "oklch(61% 0.0321 235.00)",
+          "oklch(72% 0.0321 235.00)",
+          "oklch(84% 0.0321 235.00)",
+          "oklch(95% 0.0321 235.00)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "冷灰底色",
+        "canonical": "#edf1f3",
+        "tonalRamp": [
+          "oklch(15% 0.0051 228.82)",
+          "oklch(26% 0.0051 228.82)",
+          "oklch(38% 0.0051 228.82)",
+          "oklch(49% 0.0051 228.82)",
+          "oklch(61% 0.0051 228.82)",
+          "oklch(72% 0.0051 228.82)",
+          "oklch(84% 0.0051 228.82)",
+          "oklch(95% 0.0051 228.82)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "面板白",
+        "canonical": "#fcfdfd",
+        "tonalRamp": [
+          "oklch(15% 0.0011 197.14)",
+          "oklch(26% 0.0011 197.14)",
+          "oklch(38% 0.0011 197.14)",
+          "oklch(49% 0.0011 197.14)",
+          "oklch(61% 0.0011 197.14)",
+          "oklch(72% 0.0011 197.14)",
+          "oklch(84% 0.0011 197.14)",
+          "oklch(95% 0.0011 197.14)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "鋼灰分隔線",
+        "canonical": "#c8d4da",
+        "tonalRamp": [
+          "oklch(15% 0.0155 228.99)",
+          "oklch(26% 0.0155 228.99)",
+          "oklch(38% 0.0155 228.99)",
+          "oklch(49% 0.0155 228.99)",
+          "oklch(61% 0.0155 228.99)",
+          "oklch(72% 0.0155 228.99)",
+          "oklch(84% 0.0155 228.99)",
+          "oklch(95% 0.0155 228.99)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "模組標題",
+        "purpose": "目前工作區名稱"
+      },
+      "body": {
+        "displayName": "內文",
+        "purpose": "表單、說明與資料"
+      },
+      "label": {
+        "displayName": "標籤",
+        "purpose": "工具列及操作"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-soft",
+        "value": "0 1px 2px rgb(18 40 54 / 5%)",
+        "purpose": "日間面板"
+      },
+      {
+        "name": "shadow-dock",
+        "value": "0 -2px 8px rgb(18 40 54 / 8%)",
+        "purpose": "日間底部導覽"
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-moderate",
+        "value": "200ms",
+        "purpose": "導覽狀態切換"
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "導覽狀態過渡"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "主要按鈕",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "主要按鈕",
+      "html": "<button type=\"button\" class=\"ds-primary\">儲存</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:0;border-radius:var(--radius, .5rem);background:var(--primary, #234d60);color:var(--primary-foreground, #fff);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-primary:hover{background:color-mix(in srgb, var(--primary, #234d60) 90%, transparent);}.ds-primary:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "次要按鈕",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "次要按鈕",
+      "html": "<button type=\"button\" class=\"ds-secondary\">取消</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:0;border-radius:var(--radius, .5rem);background:var(--secondary, #e1e9ed);color:var(--foreground, #182b36);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-secondary:hover{background:color-mix(in srgb, var(--secondary, #e1e9ed) 80%, transparent);}.ds-secondary:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "描邊按鈕",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "描邊按鈕",
+      "html": "<button type=\"button\" class=\"ds-outline\">重新檢查</button>",
+      "css": ".ds-outline{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:1px solid var(--input, #aebec7);border-radius:var(--radius, .5rem);background:var(--card, #fcfdfd);color:var(--foreground, #182b36);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-outline:hover{background:var(--secondary, #e1e9ed);}.ds-outline:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "危險操作",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "危險操作",
+      "html": "<button type=\"button\" class=\"ds-destructive\">刪除</button>",
+      "css": ".ds-destructive{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:0;border-radius:var(--radius, .5rem);background:var(--destructive, #ae3736);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-destructive:hover{background:color-mix(in srgb, var(--destructive, #ae3736) 90%, transparent);}.ds-destructive:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "低強調按鈕",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "低強調按鈕",
+      "html": "<button type=\"button\" class=\"ds-ghost\">關閉</button>",
+      "css": ".ds-ghost{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:0;border-radius:var(--radius, .5rem);background:transparent;color:var(--foreground, #182b36);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-ghost:hover{background:var(--secondary, #e1e9ed);}.ds-ghost:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "連結樣式按鈕",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "連結樣式按鈕",
+      "html": "<button type=\"button\" class=\"ds-link\">查看詳情</button>",
+      "css": ".ds-link{display:inline-flex;align-items:center;justify-content:center;height:2.5rem;padding:.5rem 1rem;border:0;border-radius:var(--radius, .5rem);background:transparent;color:var(--primary, #234d60);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s}.ds-link:hover{background:transparent;text-decoration:underline;text-underline-offset:4px}.ds-link:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "文字欄位",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "單行輸入",
+      "html": "<input class=\"ds-input\" type=\"text\" aria-label=\"服務名稱\" placeholder=\"服務名稱\">",
+      "css": ".ds-input{height:2.5rem;padding:.5rem .75rem;color:var(--foreground, #182b36);background:var(--card, #fcfdfd);border:1px solid var(--input, #aebec7);border-radius:var(--radius, .5rem);font:inherit}.ds-input:focus-visible{border-color:var(--ring, #19688a);outline:3px solid color-mix(in srgb,var(--ring, #19688a) 50%,transparent)}.ds-input::placeholder{color:var(--muted-foreground, #4b616e)}"
+    },
+    {
+      "name": "目前模組",
+      "kind": "nav",
+      "refersTo": "nav-current",
+      "description": "側欄中目前所在的模組",
+      "html": "<button class=\"ds-nav\" type=\"button\" aria-current=\"page\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5v10H3z\"/><path d=\"M9 20v-7h6v7\"/></svg>首頁</button>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:.375rem;border:0;border-radius:.25rem;padding:.4rem .625rem;min-height:2.75rem;font:500 .8125rem/1rem sans-serif;background:var(--console-signal, #f3bc60);color:var(--console-signal-ink, #302211);cursor:pointer}.ds-nav:focus-visible{outline: 2px solid var(--ring, #19688a); outline-offset: 2px;}"
+    },
+    {
+      "name": "資料卡",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "工作區資料表面",
+      "html": "<section class=\"ds-card\" aria-label=\"今日待處理\">今日待處理</section>",
+      "css": ".ds-card{padding:1.25rem;background:var(--card, #fcfdfd);color:var(--foreground, #182b36);border:1px solid var(--border, #c8d4da);border-radius:var(--radius-2xl, .75rem);box-shadow:var(--shadow-soft, 0 1px 2px rgb(18 40 54 / 5%))}"
+    },
+    {
+      "name": "狀態標記",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "顯示結果的行內標籤",
+      "html": "<span class=\"ds-badge\">完成</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:.125rem .5rem;border-radius:9999px;background:color-mix(in srgb,var(--success, #226844) 12%,transparent);color:var(--success, #226844);font:500 .8125rem/1.25rem sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "家庭控制台",
+    "overview": "鋒兄的首頁、管理模組與媒體工具共用同一個工作區。深色導覽標示位置，頁首交代目前工作，表單、表格與任務狀態依操作順序排列。",
+    "keyCharacteristics": [
+      "桌面側欄、平板圖示列與手機底部導覽",
+      "明暗主題共用語意色彩",
+      "表格、進度與計數使用等寬數字"
+    ],
+    "rules": [
+      {
+        "name": "The Progress Rule",
+        "body": "保留進度狀態的可見位置，將技術記錄收在可展開區域。",
+        "section": "components"
+      }
+    ],
+    "dos": [],
+    "donts": []
+  }
+}

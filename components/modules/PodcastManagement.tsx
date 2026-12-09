@@ -110,7 +110,7 @@ export default function PodcastManagement() {
 
   // Bulk selection state
   const [selectionMode, setSelectionMode] = useState(false);
-  const [podcastSkin, setPodcastSkin] = useState<PodcastSkin>("spotify");
+  const [podcastSkin, setPodcastSkin] = useState<PodcastSkin>("card");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteInput, setBulkDeleteInput] = useState("");

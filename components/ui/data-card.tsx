@@ -12,9 +12,9 @@ interface DataCardProps {
 
 const highlightStyles = {
   expired:
-    "border-[rgba(170,78,60,0.25)] bg-[linear-gradient(145deg,rgba(170,78,60,0.08),rgba(255,255,255,0.72))] dark:bg-[linear-gradient(145deg,rgba(170,78,60,0.18),rgba(255,255,255,0.04))]",
+    "border-destructive/40 bg-[color-mix(in_srgb,var(--destructive)_8%,var(--card))]",
   warning:
-    "border-[rgba(199,149,65,0.25)] bg-[linear-gradient(145deg,rgba(199,149,65,0.1),rgba(255,255,255,0.72))] dark:bg-[linear-gradient(145deg,rgba(199,149,65,0.2),rgba(255,255,255,0.04))]",
+    "border-warning/50 bg-[color-mix(in_srgb,var(--warning)_10%,var(--card))]",
   normal: "surface-panel",
 };
 
@@ -30,7 +30,7 @@ export function DataCard({
       id={id}
       data-subscription-id={dataSubscriptionId}
       className={cn(
-        "overflow-hidden rounded-[20px] border shadow-[var(--shadow-soft)]",
+        "min-w-0 overflow-hidden rounded-2xl border shadow-[var(--shadow-soft)]",
         highlightStyles[highlight],
         className
       )}
@@ -61,9 +61,9 @@ export function DataCardItem({
       className={cn(
         "w-full p-4 text-left transition-colors sm:p-5",
         highlight === "expired" &&
-          "bg-[rgba(170,78,60,0.05)] dark:bg-[rgba(170,78,60,0.1)]",
+          "bg-destructive/10",
         highlight === "warning" &&
-          "bg-[rgba(199,149,65,0.07)] dark:bg-[rgba(199,149,65,0.1)]",
+          "bg-warning/10",
         onClick &&
           "cursor-pointer hover:bg-[rgba(255,255,255,0.55)] dark:hover:bg-white/5",
         className

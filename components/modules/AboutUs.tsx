@@ -7,6 +7,7 @@ import { PageTitle } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
 import codebaseStats from "@/config/codebase-stats.json";
 import { useAboutStats } from "@/hooks/useAboutStats";
+import { ABOUT_SUBPAGES } from "@/lib/aboutSubpages";
 import { SITE_ORIGIN_DATE } from "@/lib/constants";
 import { useBanks } from "@/hooks/useBanks";
 import { useBankSessionCompare } from "@/hooks/useBankSessionCompare";
@@ -33,15 +34,6 @@ function getTaipeiMonthKey() {
     month: "2-digit",
   }).format(new Date());
 }
-
-const ABOUT_SUBPAGES = [
-  { id: "bilibili-info", title: "Bilibili 資訊", description: "Bilibili 平台資訊與使用說明" },
-  { id: "mindvideo-info", title: "MindVideo 資訊", description: "MindVideo 服務資訊與使用說明" },
-  { id: "litvideo-info", title: "LitVideo 資訊", description: "LitVideo 服務資訊與使用說明" },
-  { id: "musicful-info", title: "Musicful 資訊", description: "Musicful 服務資訊與使用說明" },
-  { id: "digen-info", title: "Digen 資訊", description: "Digen 服務資訊與使用說明" },
-  { id: "oiioii-info", title: "OiiOii 資訊", description: "OiiOii 服務資訊與使用說明" },
-] as const;
 
 const MODULES = [
   { num: 1, name: "鋒兄首頁", category: "入口", desc: "系統總覽與各模組快速入口，同一頁可切換精簡待辦與完整儀表" },

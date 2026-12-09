@@ -246,7 +246,7 @@ export default function CommonDocumentManagement() {
   const [inlineEditForm, setInlineEditForm] = useState({ name: '', file: '', filetype: '', category: '', note: '', ref: '', cover: '', hash: '' });
 
   // View mode state (grid or table)
-  const [viewMode, setViewMode] = useState<DocumentSkin>('drive');
+  const [viewMode, setViewMode] = useState<DocumentSkin>('table');
   const [workbenchMode, setWorkbenchMode] = useState<"all" | "previewable" | "missingCover" | "uncategorized" | "duplicates">("all");
 
   // Cover upload state

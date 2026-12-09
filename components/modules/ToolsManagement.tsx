@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Pencil, Play, Plus, RefreshCw, RotateCcw, Search, Smartphone, Star, Trash2, Upload, Wrench } from "lucide-react";
 import type { FinanceMarketSession } from "@/lib/financeMarketSession";
 import { financeChangeClass, formatFinanceChange } from "@/lib/financeQuoteChange";
-import { PageTitle } from "@/components/ui/section-header";
 import { DataCard } from "@/components/ui/data-card";
 import { BulkDeleteDialog } from "@/components/ui/bulk-delete-dialog";
 import { BulkSelectionControls, SelectionCheckbox } from "@/components/ui/bulk-selection-controls";
@@ -420,28 +419,6 @@ const SUB_TOOL_TABS: { id: ToolsTab; label: string; subtitle?: string }[] = [
   { id: "fengbro-finance", label: "鋒兄金融" },
   { id: "fengbro-news", label: "鋒兄新聞" },
 ];
-
-const SUB_TOOL_TAB_IDS = new Set<ToolsTab>(SUB_TOOL_TABS.map((tab) => tab.id));
-
-function isSubToolTab(tab: ToolsTab): boolean {
-  return SUB_TOOL_TAB_IDS.has(tab);
-}
-
-function getToolGroupMeta(tab: ToolsTab) {
-  if (isSubToolTab(tab)) {
-    return {
-      title: "鋒兄子工具",
-      description: "內容與資訊子工具：Tube、金融報價、新聞焦點。",
-      tabs: SUB_TOOL_TABS,
-    };
-  }
-  return {
-    title: "鋒兄工具",
-    description:
-      "實用工具：比價、手機比價、圖片 + 語音 = 影片、PNG / JPEG 轉換、影片合併、YT/B站轉檔。子工具可於本頁精簡列或上方選單進入。",
-    tabs: PRIMARY_TOOL_TABS,
-  };
-}
 
 function getPlatformInfo(url?: string, title?: string, source?: string) {
   const combined = `${url} ${title} ${source}`.toLowerCase();
@@ -5195,105 +5172,27 @@ export default function ToolsManagement({
     }
   };
 
-  const toolGroup = getToolGroupMeta(activeTab);
-  const showSubToolsStrip = !isSubToolTab(activeTab);
-
-  if (activeTab === "youtube-bilibili-convert") {
-    return (
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] pb-3">
-          <h2 className="text-lg font-semibold">{toolGroup.title}</h2>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            切換工具
-            <select
-              className="max-w-full rounded-md border border-[var(--line-soft)] bg-background px-2 py-2 text-foreground"
-              value={activeTab}
-              onChange={(event) => selectTab(event.target.value as ToolsTab)}
-            >
-              <optgroup label="主工具">
-                {PRIMARY_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-              </optgroup>
-              <optgroup label="子工具">
-                {SUB_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-              </optgroup>
-            </select>
-          </label>
-        </div>
-        <YoutubeBilibiliConvertTool />
-      </section>
-    );
-  }
-
+  const subTool = SUB_TOOL_TABS.some((tab) => tab.id === activeTab);
   return (
     <section className="space-y-4 sm:space-y-6">
-      <PageTitle title={toolGroup.title} description={toolGroup.description} />
-
-      <DataCard className="space-y-2 p-2.5 sm:space-y-3 sm:p-4">
-        {/* 主工具分頁：手機優先橫向捲動 */}
-        <div className="-mx-0.5 flex gap-1.5 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:thin]">
-          {toolGroup.tabs.map((tab) => {
-            const hasSubtitle = Boolean(tab.subtitle);
-            return (
-              <Button
-                key={tab.id}
-                variant={activeTab === tab.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => selectTab(tab.id)}
-                title={hasSubtitle ? `${tab.label} ${tab.subtitle}` : tab.label}
-                className={
-                  hasSubtitle
-                    ? "h-auto min-h-9 shrink-0 flex-col items-start gap-0 px-2.5 py-1 text-left sm:min-h-10 sm:px-3"
-                    : "h-8 shrink-0 px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
-                }
-              >
-                {hasSubtitle ? (
-                  <span className="flex flex-col items-start leading-tight">
-                    <span className="text-xs font-medium sm:text-sm">{tab.label}</span>
-                    <span className="text-[10px] font-normal opacity-80 sm:text-[11px]">
-                      {tab.subtitle}
-                    </span>
-                  </span>
-                ) : (
-                  tab.label
-                )}
-              </Button>
-            );
-          })}
-        </div>
-
-        {/* 鋒兄子工具：盡量小、由左至右，僅在鋒兄工具頁顯示 */}
-        {showSubToolsStrip ? (
-          <div className="flex min-w-0 items-center gap-1.5 border-t border-[var(--line-soft)] pt-2">
-            <span className="shrink-0 text-[10px] font-medium tracking-wide text-[var(--muted-foreground)] sm:text-[11px]">
-              子工具
-            </span>
-            <div
-              role="navigation"
-              aria-label="鋒兄子工具"
-              className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:thin]"
-            >
-              {SUB_TOOL_TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => selectTab(tab.id)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={
-                      isActive
-                        ? "h-7 shrink-0 rounded-full bg-[linear-gradient(135deg,var(--accent-strong),var(--accent))] px-2.5 text-[11px] font-medium text-[var(--accent-foreground)] shadow-sm sm:h-8 sm:px-3 sm:text-xs"
-                        : "h-7 shrink-0 rounded-full border border-[var(--line-soft)] bg-[color:var(--panel-soft)] px-2.5 text-[11px] font-medium text-[var(--muted-foreground)] transition-impeccable active:scale-[0.98] sm:h-8 sm:px-3 sm:text-xs"
-                    }
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-      </DataCard>
+      <div className="workspace-heading flex flex-wrap items-end justify-between gap-4">
+        <h1>{subTool ? "鋒兄子工具" : "鋒兄工具"}</h1>
+        <label className="flex max-w-full items-center gap-2 text-sm text-muted-foreground">
+          切換工具
+          <select
+            className="min-h-10 min-w-0 rounded-lg border border-input bg-card px-2 text-foreground"
+            value={activeTab}
+            onChange={(event) => selectTab(event.target.value as ToolsTab)}
+          >
+            <optgroup label="主工具">
+              {PRIMARY_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label} {tab.subtitle}</option>)}
+            </optgroup>
+            <optgroup label="子工具">
+              {SUB_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+            </optgroup>
+          </select>
+        </label>
+      </div>
 
       {activeTab === "fengbro-finance" && !appwriteSetup.checked ? (
         <FullPageLoading text="載入金融資料中..." />
@@ -5787,6 +5686,8 @@ export default function ToolsManagement({
         <ImageFormatConvertTool />
       ) : activeTab === "video-merge" ? (
         <VideoMergeTool />
+      ) : activeTab === "youtube-bilibili-convert" ? (
+        <YoutubeBilibiliConvertTool />
       ) : (
         <FengbroFinanceSection
           result={financeResult}

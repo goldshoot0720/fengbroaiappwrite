@@ -131,6 +131,7 @@ export default function YoutubeBilibiliConvertTool() {
   const [busy, setBusy] = useState(false);
   const [percent, setPercent] = useState<number>();
   const [logOpen, setLogOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [historyTarget, setHistoryTarget] = useState(0);
   const { items, addSearches, clearAll, removeSearch } = useRecentSearches("ytbili-urls");
   const history = items.filter(isHistoryUrl);
@@ -735,40 +736,49 @@ export default function YoutubeBilibiliConvertTool() {
               </label>
             ))}
           </div>
-          <details className={styles.disclosure}>
-            <summary><Clock3 size={16} /> 最近瀏覽紀錄 <span className={styles.count}>{history.length}</span><ChevronDown size={15} /></summary>
-            {!history.length ? (
-              <p className={styles.hint}>在此輸入過的影片網址會保留在這個瀏覽器。</p>
-            ) : (
-              <>
-                <div className={styles.historyActions}>
+          <div className={styles.disclosure}>
+            <div className={styles.historyHeader}>
+              <button type="button" className={styles.disclosureButton} aria-expanded={historyOpen} aria-controls="ytbili-history"
+                onClick={() => setHistoryOpen(!historyOpen)}>
+                <Clock3 size={16} /> 最近瀏覽紀錄 <span className={styles.count}>{history.length}</span><ChevronDown size={15} />
+              </button>
+              <button type="button" className={styles.clearHistory} onClick={clearAll} disabled={!history.length}>
+                清空瀏覽紀錄
+              </button>
+            </div>
+            <div id="ytbili-history" hidden={!historyOpen}>
+              {!history.length ? (
+                <p className={styles.hint}>目前沒有瀏覽紀錄。</p>
+              ) : (
+                <>
                   {urlCount > 1 && (
-                    <label>填入位置
-                      <select aria-label="填入位置" disabled={busy} value={target} onChange={(event) => setHistoryTarget(Number(event.target.value))}>
-                        {visibleUrls.map((_, i) => <option key={i} value={i}>網址 {i + 1}</option>)}
-                      </select>
-                    </label>
+                    <div className={styles.historyActions}>
+                      <label>填入位置
+                        <select aria-label="填入位置" disabled={busy} value={target} onChange={(event) => setHistoryTarget(Number(event.target.value))}>
+                          {visibleUrls.map((_, i) => <option key={i} value={i}>網址 {i + 1}</option>)}
+                        </select>
+                      </label>
+                    </div>
                   )}
-                  <button type="button" onClick={clearAll}>清空瀏覽紀錄</button>
-                </div>
-                <ul className={styles.historyList}>
-                  {history.map((url) => (
-                    <li key={url}>
-                      <button type="button" className={styles.reuse} disabled={busy}
-                        title={"填入網址 " + (target + 1) + "：" + url}
-                        aria-label={"填入網址 " + (target + 1) + "：" + url}
-                        onClick={() => { setUrlAt(target, url); rememberUrls([url]); }}>
-                        {url}
-                      </button>
-                      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={"開啟原影片：" + url} title="開啟原影片"
-                        onClick={() => rememberUrls([url])}><ExternalLink size={15} /></a>
-                      <button type="button" onClick={() => removeSearch(url)} aria-label={"移除網址：" + url} title="移除網址"><X size={15} /></button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </details>
+                  <ul className={styles.historyList}>
+                    {history.map((url) => (
+                      <li key={url}>
+                        <button type="button" className={styles.reuse} disabled={busy}
+                          title={"填入網址 " + (target + 1) + "：" + url}
+                          aria-label={"填入網址 " + (target + 1) + "：" + url}
+                          onClick={() => { setUrlAt(target, url); rememberUrls([url]); }}>
+                          {url}
+                        </button>
+                        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={"開啟原影片：" + url} title="開啟原影片"
+                          onClick={() => rememberUrls([url])}><ExternalLink size={15} /></a>
+                        <button type="button" onClick={() => removeSearch(url)} aria-label={"移除網址：" + url} title="移除網址"><X size={15} /></button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          </div>
 
           <div className={styles.disclosure}>
             <button type="button" className={styles.disclosureButton} aria-expanded={showCookies} aria-controls="ytbili-cookies"

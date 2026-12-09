@@ -30,13 +30,13 @@ export function CollapsibleSettingsCard({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-3 p-6 text-left"
+        className="flex min-h-16 w-full items-center gap-3 px-4 py-4 text-left sm:px-5"
         aria-expanded={open}
       >
         <div className={`p-2 rounded-lg ${accent}`}>{icon}</div>
         <div className="min-w-0 flex-1 text-left">
           {title}
-          {subtitle ? <p className="mt-0.5 text-xs text-gray-400">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p> : null}
         </div>
         {open ? (
           <ChevronDown size={20} className="shrink-0 text-gray-400" />
@@ -44,7 +44,7 @@ export function CollapsibleSettingsCard({
           <ChevronRight size={20} className="shrink-0 text-gray-400" />
         )}
       </button>
-      {open ? <div className="px-6 pb-6">{children}</div> : null}
+      {open ? <div className="border-t border-border px-4 py-5 sm:px-5">{children}</div> : null}
     </DataCard>
   );
 }

@@ -282,7 +282,7 @@ export default function NotesManagement() {
   const [isFormCollapsed, setIsFormCollapsed] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [noteFilterMode, setNoteFilterMode] = useState<NoteFilterMode>("all");
-  const [noteViewMode, setNoteViewMode] = useState<NoteViewMode>("notion");
+  const [noteViewMode, setNoteViewMode] = useState<NoteViewMode>("list");
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
   const [currentTime] = useState(() => Date.now());
 

@@ -182,7 +182,7 @@ export default function MusicManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [workbenchMode, setWorkbenchMode] = useState<"all" | "withLyrics" | "missingCover" | "missingAudio">("all");
   const [expandedMusicId, setExpandedMusicId] = useState<string | null>(null);
-  const [musicSkin, setMusicSkin] = useState<MusicSkin>("spotify");
+  const [musicSkin, setMusicSkin] = useState<MusicSkin>("grouped");
   const [exportingZip, setExportingZip] = useState(false);
   const [exportZipProgress, setExportZipProgress] = useState({ current: 0, total: 0, status: '' });
   const [exportZipDebugMessages, setExportZipDebugMessages] = useState<string[]>([]);

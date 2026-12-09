@@ -131,7 +131,7 @@ export function FriendlyAiCrudShell({
       )}
     >
       <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4 md:gap-5")}>
-        <div className={cn("flex flex-col 2xl:flex-row 2xl:items-start 2xl:justify-between", compact ? "gap-3" : "gap-4")}>
+        <div className={cn("workspace-heading flex flex-col xl:flex-row xl:items-start xl:justify-between", compact ? "gap-3" : "gap-4")}>
           <div className="min-w-0 flex-1">
             {intro ?? (
               <WorkspaceModuleIntro
@@ -143,7 +143,7 @@ export function FriendlyAiCrudShell({
             )}
           </div>
           {toolbar ? (
-            <div className="flex w-full flex-wrap items-stretch gap-2 2xl:w-auto 2xl:items-center 2xl:justify-end">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 xl:max-w-[55%] xl:justify-end">
               {toolbar}
             </div>
           ) : null}
@@ -158,7 +158,7 @@ export function FriendlyAiCrudShell({
         >
           <div
             className={cn(
-              "surface-inset rounded-2xl shadow-sm",
+              "min-w-0 rounded-lg border border-[var(--line-soft)] bg-[var(--panel-soft)]",
               compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4",
               summariesBesideVoice && "xl:shrink-0"
             )}
@@ -184,9 +184,10 @@ export function FriendlyAiCrudShell({
                     <button
                       key={mode.key}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => onModeChange?.(mode.key)}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-full border text-sm font-medium transition-colors",
+                        "inline-flex items-center gap-2 rounded-md border text-sm font-medium transition-colors",
                         compact ? "px-2.5 py-1" : "px-3 py-1.5",
                         selected
                           ? "border-foreground bg-foreground text-background"

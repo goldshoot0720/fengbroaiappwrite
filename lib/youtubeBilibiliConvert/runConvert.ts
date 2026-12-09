@@ -59,20 +59,15 @@ function getPrimaryFormatSelector(
     return "bestaudio/best";
   }
 
-  // bv + ba[m4a] first so merged MP4 has AAC audio with sound.
-  const at = (h: number) =>
-    [
-      `bestvideo*[height<=${h}]+bestaudio[ext=m4a]/bestaudio[acodec*=mp4a]`,
-      `bestvideo*[height<=${h}]+bestaudio/best[height<=${h}]`,
-    ].join("/");
-
-  if (mp4Quality === "720p") {
-    return [at(720), "best[height<=720][ext=mp4]/18/best"].join("/");
-  }
+  const height = mp4Quality === "720p" ? 720 : 1080;
+  const video = `bestvideo[height<=${height}]`;
+  const combined = `best[height<=${height}]`;
   return [
-    at(1080),
-    at(720),
-    "best[height<=720][ext=mp4]/18/best",
+    `${video}+bestaudio[ext=m4a]`,
+    `${video}+bestaudio`,
+    `${combined}[ext=mp4]`,
+    combined,
+    ...(platform === "youtube" ? ["18"] : []),
   ].join("/");
 }
 
@@ -210,7 +205,7 @@ function buildArgs(opts: {
   args.push("--format", attempt.formatSelector);
 
   if (format === "MP4") {
-    args.push("--merge-output-format", "mp4");
+    args.push("--merge-output-format", "mp4", "--remux-video", "mp4");
     // Prefer AAC when selecting streams (avoids silent Opus-in-MP4).
     args.push("-S", "res,vcodec:h264,acodec:m4a");
     // If Merger still gets non-AAC audio, re-encode audio to AAC (copy video).
@@ -317,7 +312,7 @@ function annotateLog(line: string, platform: MediaPlatform): string[] {
     (/^ERROR:.*\b403\b/i.test(line) && /forbidden|unable to download/i.test(line))
   ) {
     out.push(
-      "HTTP 403：可能是 DASH/SABR 串流被擋、地區限制或 IP。會自動降畫質／改 android client；若仍失敗請更新 yt-dlp 或改本機桌面版。"
+      "HTTP 403：來源拒絕這次下載。請在原平台確認影片與所選畫質的觀看權限。"
     );
   }
   if (
@@ -394,10 +389,7 @@ function runProcess(
           child.kill("SIGKILL");
           reject(
             new Error(
-              `yt-dlp 超過 ${Math.round(idleTimeoutMs / 1000)} 秒無輸出（可能卡在 YouTube 解析或 IP 被擋）。` +
-                (isServerless()
-                  ? " Vercel 資料中心 IP 常被 YouTube 封鎖，建議本機桌面版或自架 + cookies/proxy。"
-                  : "")
+              `yt-dlp 已有 ${Math.round(idleTimeoutMs / 1000)} 秒沒有回應，已結束這次下載。`
             )
           );
         });
@@ -423,7 +415,8 @@ function runProcess(
 
 async function listNewMediaFiles(
   dir: string,
-  before: Set<string>
+  before: Set<string>,
+  format: OutputFormat
 ): Promise<string[]> {
   const names = await readdir(dir);
   const out: string[] = [];
@@ -433,8 +426,8 @@ async function listNewMediaFiles(
     try {
       const st = await stat(full);
       if (!st.isFile() || st.size === 0) continue;
-      if (/\.(part|ytdl|temp)$/i.test(name)) continue;
-      if (/\.(mp3|mp4|m4a|webm|mkv|opus|srt|vtt|jpg|png|webp)$/i.test(name)) {
+      // The output template ends in [id].ext; yt-dlp partial streams end in .f<format>.ext.
+      if (name.toLowerCase().endsWith(`].${format.toLowerCase()}`) || /\.(srt|vtt)$/i.test(name)) {
         out.push(full);
       }
     } catch {
@@ -520,19 +513,13 @@ export async function convertOneUrl(opts: {
   );
 
   if (format === "MP4") {
-    onLog(
-      `畫質策略: 目標 ${
-        mp4Quality === "720p" ? "720p" : "1080p"
-      }（client: tv_embedded → mediaconnect → web_safari HLS → web → android 360p）`
-    );
+    onLog(`畫質策略：選取 ${mp4Quality} 以下可用的視訊與音訊。`);
   }
   if (platform === "youtube") {
-    onLog(
-      `YouTube JS: --remote-components ejs:github + ${resolveNodeRuntimeSpec()}`
-    );
+    onLog(`YouTube JS: --remote-components ejs:github + ${resolveNodeRuntimeSpec()}`);
   }
   if (isServerless() && format === "MP4") {
-    onLog("雲端環境：長影片／高畫質可能逾時；EJS 失敗時改 android progressive");
+    onLog("雲端轉檔有時間限制，較長的影片可能逾時。");
   }
 
   const env: NodeJS.ProcessEnv = {
@@ -551,7 +538,6 @@ export async function convertOneUrl(opts: {
   env.PATH = `${[...extraDirs].join(pathSep)}${pathSep}${env.PATH || ""}`;
 
   let exitCode = 1;
-  let files: string[] = [];
   // Cap concurrent wall-time per attempt; keep room for android fallback.
   const maxPlan = Math.min(attempts.length, isServerless() ? 4 : 6);
   const perAttemptMs = Math.max(
@@ -600,16 +586,14 @@ export async function convertOneUrl(opts: {
       exitCode = 1;
     }
 
-    files = await listNewMediaFiles(outputDir, beforeNames);
-    const hasMedia = files.some((f) =>
-      /\.(mp3|mp4|m4a|webm|mkv|opus)$/i.test(f)
-    );
+    const files = await listNewMediaFiles(outputDir, beforeNames, format);
+    const hasMedia = files.some((file) => file.toLowerCase().endsWith(`.${format.toLowerCase()}`));
     if (exitCode === 0 && hasMedia) {
       return { url, ok: true, exitCode, logs, files };
     }
 
     const attemptSlice = logs.slice(attemptLogsStart);
-    if (logsIndicateJsChallengeFail(attemptSlice)) {
+    if (platform === "youtube" && logsIndicateJsChallengeFail(attemptSlice)) {
       skipNeedsEjs = true;
       onLog(
         "偵測到 JS challenge / 僅有 storyboard → 後續改試 android progressive"
@@ -631,11 +615,7 @@ export async function convertOneUrl(opts: {
     break;
   }
 
-  const hasMedia = files.some((f) =>
-    /\.(mp3|mp4|m4a|webm|mkv|opus)$/i.test(f)
-  );
-
-  if (!hasMedia && exitCode !== 0 && platform === "youtube" && isServerless()) {
+  if (exitCode !== 0 && platform === "youtube" && isServerless()) {
     onLog(
       "提示：Vercel 等雲端 IP 經常無法完成 YouTube 下載。若 android progressive 仍失敗，請用本機桌面版或自架 + 更新 yt-dlp。"
     );
@@ -643,10 +623,10 @@ export async function convertOneUrl(opts: {
 
   return {
     url,
-    ok: exitCode === 0 && hasMedia,
-    exitCode,
+    ok: false,
+    exitCode: exitCode || 1,
     logs,
-    files,
+    files: [],
   };
 }
 
@@ -692,12 +672,12 @@ export async function convertUrls(opts: {
           ? "YT_DLP_COOKIES_PATH"
           : process.env.YT_DLP_COOKIES
             ? "YT_DLP_COOKIES 環境變數"
-            : "未提供（YouTube 雲端常需要）"
+            : "未提供"
     }`
   );
   if (isServerless()) {
     emit(
-      `執行環境: serverless（每支約 ${Math.round(timeoutMsPerUrl / 1000)}s 上限；YouTube 常擋資料中心 IP）`
+      `執行環境: serverless（每支約 ${Math.round(timeoutMsPerUrl / 1000)} 秒上限）`
     );
   }
   emit(`準備轉換 ${opts.urls.length} 個項目`);

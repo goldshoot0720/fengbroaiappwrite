@@ -26,12 +26,12 @@ export default function ServiceInfo({ project }: { project: ServiceInfoProject }
   const successful = project.status === "success";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 lg:space-y-7">
-      <PageTitle title={`${project.name} 資訊`} description={project.description} />
+    <div className="grid min-w-0 gap-5 lg:grid-cols-2 lg:items-start">
+      <PageTitle className="lg:col-span-2" title={`${project.name} 資訊`} description={project.description} />
 
       <DataCard className="p-5 sm:p-7">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--console-deck)] text-[var(--console-signal)]">
             <Sparkles size={22} aria-hidden />
           </span>
           <div className="min-w-0">
@@ -48,7 +48,7 @@ export default function ServiceInfo({ project }: { project: ServiceInfoProject }
 
       <section aria-labelledby="capabilities-heading">
         <div className="mb-3 flex items-center gap-2">
-          <ListChecks className="text-amber-700 dark:text-amber-300" size={20} aria-hidden />
+          <ListChecks className="text-primary" size={20} aria-hidden />
           <h2 id="capabilities-heading" className="text-lg font-semibold text-foreground">可做什麼</h2>
         </div>
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
@@ -63,7 +63,7 @@ export default function ServiceInfo({ project }: { project: ServiceInfoProject }
 
       <DataCard className="p-5 sm:p-7">
         <div className="flex items-center gap-2">
-          <Workflow className="text-amber-700 dark:text-amber-300" size={20} aria-hidden />
+          <Workflow className="text-primary" size={20} aria-hidden />
           <h2 className="text-lg font-semibold text-foreground">建議使用流程</h2>
         </div>
         <ol className="mt-4 space-y-4">
@@ -78,7 +78,7 @@ export default function ServiceInfo({ project }: { project: ServiceInfoProject }
 
       <section aria-labelledby="automation-heading">
         <div className="mb-3 flex items-center gap-2">
-          <ShieldCheck className="text-amber-700 dark:text-amber-300" size={20} aria-hidden />
+          <ShieldCheck className="text-primary" size={20} aria-hidden />
           <h2 id="automation-heading" className="text-lg font-semibold text-foreground">鋒兄自動化結果</h2>
         </div>
         <DataCard className="p-5 sm:p-7">

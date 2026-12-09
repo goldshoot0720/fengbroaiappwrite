@@ -1248,7 +1248,7 @@ export function GlobalVoiceCommandPanel({
           setFeedback(HELP_HINT);
           if (getVoicePreferences().autoStartGlobal) start();
         }}
-        className="rounded-full px-4 py-6 shadow-[var(--shadow-soft)]"
+        className="min-h-10 rounded-lg px-3"
       >
         <Mic className={`mr-2 h-5 w-5 ${isListening ? "animate-pulse" : ""}`} />
         {isListening ? `聆聽中 ${formatRecordingClock(elapsedMs)}` : open ? "收起語音管理" : "語音 CRUD 管理"}

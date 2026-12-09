@@ -119,6 +119,20 @@ function botBlockedError(logs: string[]): boolean {
   );
 }
 
+function outputFailure(logs: string[], success: number) {
+  const needCookies = botBlockedError(logs);
+  if (needCookies) return { needCookies, error: "YouTube 要求登入驗證，請確認登入狀態。" };
+  // Ignore status codes mentioned in hints or in command-line arguments.
+  for (let index = logs.length - 1; index >= 0; index--) {
+    const match = /^(?:ERROR:|\[download\] Got error:).*?HTTP Error (\d{3})\b/i.exec(logs[index]);
+    if (match) {
+      const stage = /unable to download video data|^\[download\]/i.test(logs[index]) ? "下載影音串流時" : "";
+      return { needCookies, error: `${stage}來源回傳 HTTP ${match[1]}，請展開記錄查看詳情。` };
+    }
+  }
+  return { needCookies, error: success === 0 ? "轉換失敗，請展開記錄查看詳情。" : "找不到輸出媒體檔" };
+}
+
 /** GET – probe whether yt-dlp + ffmpeg are available (may auto-download yt-dlp). */
 export async function GET() {
   const tools = await resolveConvertTools({ allowDownload: true });
@@ -313,7 +327,9 @@ export async function POST(req: NextRequest) {
             onLogLine: (line, item) => {
               send({ type: "log", line });
               const position = urls.length > 1 ? `（${item}/${urls.length}）` : "";
-              if (line.startsWith("[download]")) {
+              if (line.startsWith("[download] Got error:")) {
+                send({ type: "status", message: `來源下載異常${position}，正在確認結果…` });
+              } else if (line.startsWith("[download]")) {
                 const match = /^\[download\]\s+(\d+(?:\.\d+)?)%/.exec(line);
                 send({
                   type: "status",
@@ -337,15 +353,9 @@ export async function POST(req: NextRequest) {
           );
 
           if (mediaFiles.length === 0) {
-            const bot = botBlockedError(batch.logs);
             send({
               type: "error",
-              error: bot
-                ? "YouTube 要求登入驗證（判定為機器人）。請貼上 cookies.txt 後重試，或改本機桌面版。"
-                : success === 0
-                  ? "轉換失敗，請查看日誌（區域限制、會員、或平台防護）"
-                  : "找不到輸出媒體檔",
-              needCookies: bot,
+              ...outputFailure(batch.logs, success),
               success,
               total: urls.length,
             });
@@ -439,15 +449,9 @@ export async function POST(req: NextRequest) {
     );
 
     if (mediaFiles.length === 0) {
-      const bot = botBlockedError(batch.logs);
       return NextResponse.json(
         {
-          error: bot
-            ? "YouTube 要求登入驗證（判定為機器人）。請貼上 cookies.txt 後重試，或改本機桌面版。"
-            : success === 0
-              ? "轉換失敗，請查看日誌（區域限制、會員、或平台防護）"
-              : "找不到輸出媒體檔",
-          needCookies: bot,
+          ...outputFailure(batch.logs, success),
           logs: batch.logs.slice(-200),
           results: batch.results.map((r) => ({
             url: r.url,

@@ -109,7 +109,7 @@ export default function ImageGallery() {
   const [inlineCreateUseCategorySelect, setInlineCreateUseCategorySelect] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [workbenchMode, setWorkbenchMode] = useState<"all" | "duplicates" | "uncategorized" | "annotated">("all");
-  const [viewMode, setViewMode] = useState<ImageSkin>("instagram");
+  const [viewMode, setViewMode] = useState<ImageSkin>("grid");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<ImageSortMode>("created-desc");
   const [exporting, setExporting] = useState(false);
@@ -1351,7 +1351,7 @@ export default function ImageGallery() {
             <Button
               onClick={handleExportZip}
               disabled={loading || exporting || importing || images.length === 0}
-              className="gap-2 bg-purple-500 hover:bg-purple-600 rounded-xl disabled:opacity-50"
+              variant="outline"
               title="匯出所有圖片為 ZIP"
             >
               <Download size={16} className={exporting ? "animate-bounce" : ""} />
@@ -1360,7 +1360,7 @@ export default function ImageGallery() {
             <Button
               onClick={() => importInputRef.current?.click()}
               disabled={loading || exporting || importing}
-              className="gap-2 bg-orange-500 hover:bg-orange-600 rounded-xl disabled:opacity-50"
+              variant="outline"
               title="從 ZIP 匯入圖片"
             >
               <FolderUp size={16} className={importing ? "animate-bounce" : ""} />
@@ -1377,7 +1377,7 @@ export default function ImageGallery() {
               <Button
                 onClick={handleCleanupDuplicates}
                 disabled={loading || exporting || importing || isDeduplicating}
-                className="gap-2 rounded-xl h-10 px-4 bg-red-500 hover:bg-red-600 text-white disabled:opacity-50"
+                variant="destructive"
                 title="一鍵清理重複圖片"
               >
                 <Trash2 size={16} className={isDeduplicating ? "animate-pulse" : ""} />
@@ -1416,14 +1416,14 @@ export default function ImageGallery() {
               label="相簿版型"
             />
             {selectedIds.size > 0 && (
-              <Button onClick={() => setBulkDeleteOpen(true)} className="rounded-xl h-10 px-4 bg-red-600 hover:bg-red-700 text-white">
+              <Button onClick={() => setBulkDeleteOpen(true)} variant="destructive">
                 <Trash2 size={18} />
                 刪除選取 ({selectedIds.size})
               </Button>
             )}
-            <Button onClick={handleAdd} className="gap-2 bg-green-500 hover:bg-green-600 rounded-xl">
+            <Button onClick={handleAdd}>
               <Plus size={16} />
-              <span className="hidden sm:inline">新增圖片</span>
+              新增圖片
             </Button>
           </>
         }

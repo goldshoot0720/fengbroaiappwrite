@@ -554,8 +554,8 @@ function HomeTaskBoard({
   ];
 
   return (
-    <div className="space-y-5">
-      <DataCard className="border-[var(--line-strong)] p-5 md:p-6">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,.85fr)_minmax(0,1.65fr)]">
+      <DataCard className="home-attention p-5 md:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[var(--foreground)]">今日待處理</h2>
@@ -570,7 +570,7 @@ function HomeTaskBoard({
           )}
         </div>
         {!loading && !error && totalAttention > 0 && (
-          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {attentionItems.map((item) => (
               <button
                 key={item.label}
@@ -590,15 +590,15 @@ function HomeTaskBoard({
         <h2 id="home-quick-actions-title" className="font-display text-2xl font-semibold text-[var(--foreground)]">
           常用功能
         </h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
           {quickActions.map((action) => (
             <button
               key={action.moduleId}
               type="button"
               onClick={() => onNavigate(action.moduleId)}
-              className="group flex min-h-24 items-center gap-3 rounded-xl border border-[var(--line-soft)] bg-[color:var(--panel-soft)] px-4 text-left transition-impeccable hover:bg-[color:var(--panel-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              className="group flex min-h-20 min-w-0 items-center gap-3 bg-card px-4 text-left transition-impeccable hover:bg-[color:var(--panel-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/18 text-[var(--accent-strong)]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
                 {action.icon}
               </span>
               <span className="min-w-0">
