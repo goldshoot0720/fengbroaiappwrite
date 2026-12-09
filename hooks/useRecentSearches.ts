@@ -80,13 +80,13 @@ export function useRecentSearches(storageKey: string, legacyStorageKeys = NO_LEG
    * Duplicates are moved to the top instead of inserted twice.
    * Empty / whitespace-only strings are ignored.
    */
-  const addSearch = useCallback(
-    (term: string) => {
-      const trimmed = term.trim();
-      if (!trimmed) return;
+  const addSearches = useCallback(
+    (terms: string[]) => {
+      const recent = new Set(terms.map((term) => term.trim()).filter(Boolean));
+      if (!recent.size) return;
 
       setItems((prev) => {
-        const next = [trimmed, ...prev.filter((t) => t !== trimmed)].slice(
+        const next = [...recent, ...prev.filter((term) => !recent.has(term))].slice(
           0,
           MAX_RECENT_SEARCHES,
         );
@@ -96,6 +96,8 @@ export function useRecentSearches(storageKey: string, legacyStorageKeys = NO_LEG
     },
     [persist],
   );
+
+  const addSearch = useCallback((term: string) => addSearches([term]), [addSearches]);
 
   /** Remove a single entry by value. */
   const removeSearch = useCallback(
@@ -115,5 +117,5 @@ export function useRecentSearches(storageKey: string, legacyStorageKeys = NO_LEG
     persist([]);
   }, [persist]);
 
-  return { items, addSearch, removeSearch, clearAll } as const;
+  return { items, addSearch, addSearches, removeSearch, clearAll } as const;
 }

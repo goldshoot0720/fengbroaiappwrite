@@ -140,7 +140,7 @@ export async function GET() {
 
 type StreamEvent =
   | { type: "log"; line: string }
-  | { type: "status"; message: string }
+  | { type: "status"; message: string; percent?: number }
   | {
       type: "file_start";
       filename: string;
@@ -310,14 +310,20 @@ export async function POST(req: NextRequest) {
             mp4Quality,
             timeoutMsPerUrl: defaultTimeoutMsPerUrl(),
             cookiesPath: cookieInfo.path,
-            onLogLine: (line) => {
+            onLogLine: (line, item) => {
               send({ type: "log", line });
-              // Lightweight status from download progress lines
-              if (/\[download\]/i.test(line) || /\[嘗試/i.test(line)) {
+              const position = urls.length > 1 ? `（${item}/${urls.length}）` : "";
+              if (line.startsWith("[download]")) {
+                const match = /^\[download\]\s+(\d+(?:\.\d+)?)%/.exec(line);
                 send({
                   type: "status",
-                  message: line.replace(/\s+/g, " ").slice(0, 120),
+                  message: `正在下載來源串流${position}`,
+                  percent: match ? Math.min(100, Number(match[1])) : undefined,
                 });
+              } else if (line.startsWith("[嘗試")) {
+                send({ type: "status", message: `正在連線至影音來源${position}` });
+              } else if (/^\[(Merger|ExtractAudio|Metadata|VideoRemuxer|SubtitlesConvertor)\]/.test(line)) {
+                send({ type: "status", message: `正在處理影音檔${position}` });
               }
             },
           });

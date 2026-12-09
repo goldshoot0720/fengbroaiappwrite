@@ -5198,6 +5198,32 @@ export default function ToolsManagement({
   const toolGroup = getToolGroupMeta(activeTab);
   const showSubToolsStrip = !isSubToolTab(activeTab);
 
+  if (activeTab === "youtube-bilibili-convert") {
+    return (
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] pb-3">
+          <h2 className="text-lg font-semibold">{toolGroup.title}</h2>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            切換工具
+            <select
+              className="max-w-full rounded-md border border-[var(--line-soft)] bg-background px-2 py-2 text-foreground"
+              value={activeTab}
+              onChange={(event) => selectTab(event.target.value as ToolsTab)}
+            >
+              <optgroup label="主工具">
+                {PRIMARY_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+              </optgroup>
+              <optgroup label="子工具">
+                {SUB_TOOL_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <YoutubeBilibiliConvertTool />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4 sm:space-y-6">
       <PageTitle title={toolGroup.title} description={toolGroup.description} />
@@ -5761,8 +5787,6 @@ export default function ToolsManagement({
         <ImageFormatConvertTool />
       ) : activeTab === "video-merge" ? (
         <VideoMergeTool />
-      ) : activeTab === "youtube-bilibili-convert" ? (
-        <YoutubeBilibiliConvertTool />
       ) : (
         <FengbroFinanceSection
           result={financeResult}

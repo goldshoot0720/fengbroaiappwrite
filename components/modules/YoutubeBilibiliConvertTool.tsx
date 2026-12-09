@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AudioLines,
+  ChevronDown,
+  Clock3,
   Download,
   ExternalLink,
   FileUp,
@@ -9,11 +12,12 @@ import {
   Music2,
   Trash2,
   Video,
-  Youtube,
+  Settings2,
+  X,
 } from "lucide-react";
-import { DataCard } from "@/components/ui/data-card";
-import { Button } from "@/components/ui/button";
-import { getExportFilename } from "@/lib/utils";
+import { useRecentSearches } from "@/hooks/useRecentSearches";
+import { isAllowedMediaUrl, normalizeMediaUrl } from "@/lib/youtubeBilibiliConvert/url";
+import styles from "./YoutubeBilibiliConvertTool.module.css";
 
 const SOURCE_URL =
   "https://github.com/huang1988pioneer/YoutubeBilibiliMP4MP3Converter";
@@ -111,6 +115,12 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+function isHistoryUrl(value: string) {
+  if (!/^https?:\/\//i.test(value.trim()) || !isAllowedMediaUrl(value)) return false;
+  const url = new URL(value);
+  return !url.username && !url.password;
+}
+
 export default function YoutubeBilibiliConvertTool() {
   const [urlCount, setUrlCount] = useState<number>(1);
   const [urls, setUrls] = useState<string[]>(() => Array(7).fill(""));
@@ -119,6 +129,15 @@ export default function YoutubeBilibiliConvertTool() {
   const [status, setStatus] = useState("準備就緒");
   const [logLines, setLogLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [percent, setPercent] = useState<number>();
+  const [logOpen, setLogOpen] = useState(false);
+  const [historyTarget, setHistoryTarget] = useState(0);
+  const { items, addSearches, clearAll, removeSearch } = useRecentSearches("ytbili-urls");
+  const history = items.filter(isHistoryUrl);
+  const target = Math.min(historyTarget, urlCount - 1);
+  const rememberUrls = useCallback((values: string[]) => {
+    addSearches(values.filter(isHistoryUrl).map(normalizeMediaUrl));
+  }, [addSearches]);
   const [probe, setProbe] = useState<ToolsProbe | null>(null);
   const [probeLoading, setProbeLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -315,9 +334,9 @@ export default function YoutubeBilibiliConvertTool() {
   // Auto-scroll log panel while streaming.
   useEffect(() => {
     const el = logPreRef.current;
-    if (!el) return;
+    if (!el || !logOpen) return;
     el.scrollTop = el.scrollHeight;
-  }, [logLines]);
+  }, [logLines, logOpen]);
 
   const runConvert = useCallback(async () => {
     if (busy) return;
@@ -327,6 +346,7 @@ export default function YoutubeBilibiliConvertTool() {
       return;
     }
 
+    rememberUrls(list);
     const youtubeOnly = list.some((u) => {
       const t = u.toLowerCase();
       return (
@@ -359,6 +379,7 @@ export default function YoutubeBilibiliConvertTool() {
       return;
     }
 
+    setPercent(undefined);
     setBusy(true);
     setStatus(`正在轉換 1/${list.length}…（即時日誌）`);
     appendLog([
@@ -438,6 +459,8 @@ export default function YoutubeBilibiliConvertTool() {
         total: number;
       } | null = null;
       const fileParts: Uint8Array[] = [];
+      let receivedBytes = 0;
+      let receivedFile = false;
       let gotError = false;
 
       const b64ToBytes = (b64: string): Uint8Array => {
@@ -460,6 +483,7 @@ export default function YoutubeBilibiliConvertTool() {
             type?: string;
             line?: string;
             message?: string;
+            percent?: number;
             error?: string;
             needCookies?: boolean;
             filename?: string;
@@ -480,6 +504,7 @@ export default function YoutubeBilibiliConvertTool() {
             appendLog([ev.line]);
           } else if (ev.type === "status" && ev.message) {
             setStatus(ev.message);
+            setPercent(ev.percent);
           } else if (ev.type === "file_start") {
             fileMeta = {
               filename: String(ev.filename || "download.bin"),
@@ -489,6 +514,8 @@ export default function YoutubeBilibiliConvertTool() {
               total: Number(ev.total) || list.length,
             };
             setStatus(`接收檔案：${fileMeta.filename}…`);
+            receivedBytes = 0;
+            setPercent(fileMeta.size > 0 ? 0 : undefined);
             appendLog([
               `打包完成，開始接收 ${fileMeta.filename}（${(
                 fileMeta.size /
@@ -497,11 +524,16 @@ export default function YoutubeBilibiliConvertTool() {
               ).toFixed(2)} MB）`,
             ]);
           } else if (ev.type === "file_chunk" && ev.data) {
-            fileParts.push(b64ToBytes(ev.data));
+            const part = b64ToBytes(ev.data);
+            fileParts.push(part);
+            receivedBytes += part.byteLength;
+            if (fileMeta && fileMeta.size > 0) {
+              setPercent(Math.min(100, Math.floor(100 * receivedBytes / fileMeta.size)));
+            }
           } else if (ev.type === "file_end") {
-            if (!fileMeta || !fileParts.length) {
-              setStatus("接收檔案失敗（內容為空）");
-              appendLog(["—— 結束：檔案內容為空 ——"]);
+            if (!fileMeta || !receivedBytes || (fileMeta.size > 0 && receivedBytes !== fileMeta.size)) {
+              setStatus("接收檔案不完整，請重試");
+              appendLog(["接收檔案不完整，請重試"]);
               gotError = true;
               continue;
             }
@@ -509,6 +541,7 @@ export default function YoutubeBilibiliConvertTool() {
               type: fileMeta.mime,
             });
             downloadBlob(blob, fileMeta.filename);
+            receivedFile = true;
             const ok = fileMeta.success;
             const total = fileMeta.total;
             setStatus(
@@ -541,12 +574,17 @@ export default function YoutubeBilibiliConvertTool() {
         try {
           const ev = JSON.parse(carry) as { type?: string; error?: string };
           if (ev.type === "error" && ev.error) {
+            gotError = true;
             setStatus(`${ev.error}（未產生下載檔）`);
             appendLog([ev.error]);
           }
         } catch {
           /* ignore trailing garbage */
         }
+      }
+      if (!receivedFile && !gotError) {
+        setStatus("下載中斷，請重試");
+        appendLog(["串流已結束，未收到完整檔案"]);
       }
     } catch (err) {
       const raw = err instanceof Error ? err.message : "轉換時發生錯誤";
@@ -567,6 +605,7 @@ export default function YoutubeBilibiliConvertTool() {
     format,
     mp4Quality,
     probe?.hasEnvCookies,
+    rememberUrls,
     visibleUrls,
   ]);
 
@@ -640,422 +679,169 @@ export default function YoutubeBilibiliConvertTool() {
   }, [appendLog]);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <DataCard className="space-y-5 p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-              <Youtube size={20} />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-lg font-semibold">
-                YouTube / Bilibili → MP3 / MP4
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                貼上 YouTube 或 Bilibili 連結，在伺服器端以 yt-dlp + ffmpeg
-                轉成 MP3 或 MP4 後下載。雲端（Vercel）IP 常被 YouTube
-                封鎖，若卡在「Extracting URL」請改本機或桌面版。
-              </p>
-            </div>
+    <section className={styles.workspace} aria-labelledby="ytbili-heading">
+      <header className={styles.header}>
+        <AudioLines className={styles.mark} size={34} aria-hidden="true" />
+        <div>
+          <h2 id="ytbili-heading">YouTube / Bilibili <span>→ MP3 / MP4</span></h2>
+          <p>貼上影片網址，選擇格式後下載。</p>
+        </div>
+        <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className={styles.reference}>
+          參考專案 <ExternalLink size={14} />
+        </a>
+      </header>
+
+      <div className={styles.engine}>
+        <div role="status">
+          <strong>{probeLoading ? "檢查轉檔工具中…" : probe?.available ? "轉檔工具就緒" : "轉檔工具未就緒"}</strong>
+          <span>yt-dlp + ffmpeg</span>
+        </div>
+        <button type="button" disabled={busy || probeLoading} onClick={() => void refreshProbe()}>重新檢查</button>
+        {!probeLoading && !probe?.available && (
+          <div className={styles.engineHelp}>
+            {(probe?.installHint || []).map((line) => <p key={line}>{line}</p>)}
+            <p>本機可設定 <code>YT_DLP_PATH</code> 或使用桌面版。</p>
           </div>
-          <a
-            href={SOURCE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-8 shrink-0 items-center gap-1 self-start rounded-full border border-[var(--line-soft)] px-2.5 text-[11px] font-medium text-[var(--muted-foreground)] transition-impeccable hover:bg-[color:var(--panel-soft)]"
-          >
-            <ExternalLink size={12} />
-            參考專案
-          </a>
-        </div>
+        )}
+      </div>
 
-        {/* Tool status */}
-        <div
-          className={
-            probe?.available
-              ? "rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
-              : "rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
-          }
-        >
-          {probeLoading ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 size={14} className="animate-spin" />
-              檢查 yt-dlp / ffmpeg…
-            </span>
-          ) : probe?.available ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                轉檔工具就緒（yt-dlp
-                {probe.ytDlpSource === "auto-download" ? " 已自動下載" : ""} +
-                ffmpeg）
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void refreshProbe()}
-              >
-                重新檢查
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <p className="font-medium">伺服器尚未就緒 yt-dlp 或 ffmpeg</p>
-              <ul className="list-inside list-disc text-xs opacity-90">
-                {(probe?.installHint || []).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              <p className="text-xs opacity-80">
-                雲端會嘗試自動下載 yt-dlp；本機可用桌面版{" "}
-                <a
-                  href={SOURCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-2"
-                >
-                  YoutubeBilibiliMP4MP3Converter
-                </a>
-                ，或設定{" "}
-                <code className="rounded bg-black/10 px-1">YT_DLP_PATH</code>／
-                <code className="rounded bg-black/10 px-1">.vendor/yt-dlp/</code>
-                。
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void refreshProbe()}
-              >
-                重新檢查
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* URL count */}
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-[var(--muted-foreground)]">
-            網址組數
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {URL_COUNT_OPTIONS.map((n) => (
-              <Button
-                key={n}
-                type="button"
-                size="sm"
-                variant={urlCount === n ? "default" : "outline"}
-                disabled={busy}
-                onClick={() => setUrlCount(n)}
-              >
-                {n} 組
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* URL inputs */}
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-[var(--muted-foreground)]">
-            影片網址
-          </label>
-          <div className="space-y-2">
-            {Array.from({ length: urlCount }, (_, i) => (
-              <input
-                key={i}
-                type="url"
-                value={urls[i] || ""}
-                disabled={busy}
-                placeholder={`網址 ${i + 1}：貼上 YouTube 或 Bilibili 影片/播放清單網址`}
-                onChange={(e) => setUrlAt(i, e.target.value)}
-                className="h-10 w-full rounded-lg border border-[var(--line-soft)] bg-background px-3 text-sm"
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* YouTube cookies (required on Vercel / datacenter IP) */}
-        <div
-          className={
-            hasYoutubeUrl && !hasCookiesReady
-              ? "rounded-2xl border border-amber-300 bg-amber-50/80 p-3 sm:p-4 dark:border-amber-800 dark:bg-amber-950/40"
-              : "rounded-2xl border border-[var(--line-soft)] bg-[var(--surface-muted)]/40 p-3 sm:p-4"
-          }
-        >
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-2 text-left text-sm font-medium"
-            onClick={() => setShowCookies((v) => !v)}
-          >
-            <span>
-              {hasYoutubeUrl && !hasCookiesReady
-                ? "⚠ YouTube 必填：cookies.txt（目前尚未提供）"
-                : "YouTube cookies（雲端防 bot 用）"}
-              {cookiesText.trim()
-                ? cookiesFileName
-                  ? ` · 已快取 ${cookiesFileName} ✓`
-                  : " · 已快取 ✓"
-                : probe?.hasEnvCookies
-                  ? " · 伺服器環境變數已設定 ✓"
-                  : ""}
-            </span>
-            <span className="text-xs text-[var(--muted-foreground)]">
-              {showCookies ? "收合" : "展開"}
-            </span>
-          </button>
-          {hasYoutubeUrl && !hasCookiesReady ? (
-            <p className="mt-2 text-xs font-medium text-amber-900 dark:text-amber-100">
-              你的日誌已證明：沒 cookies 會卡在「Sign in to confirm you&apos;re
-              not a bot」，且不會有下載檔。請先用「選擇 cookies.txt
-              檔案」或貼上內容（會自動快取到本機瀏覽器）。
-            </p>
-          ) : null}
-          {showCookies ? (
-            <div className="mt-3 space-y-2">
-              <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                <li>
-                  瀏覽器登入{" "}
-                  <a
-                    href="https://www.youtube.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    youtube.com
-                  </a>
-                </li>
-                <li>
-                  用擴充套件「Get cookies.txt LOCALLY」匯出 Netscape{" "}
-                  <code className="rounded bg-black/10 px-1">cookies.txt</code>
-                </li>
-                <li>
-                  點下方「選擇 cookies.txt 檔案」（例如{" "}
-                  <code className="rounded bg-black/10 px-1">
-                    Downloads\cookies.txt
-                  </code>
-                  ）或貼到文字框 →{" "}
-                  <strong className="font-medium text-foreground">
-                    自動快取到本機
-                  </strong>
-                </li>
-                <li>下次開啟鋒兄工具可直接轉換，不必重選檔</li>
-                <li>再按「轉成 {format}」</li>
-              </ol>
-              <p className="text-xs text-[var(--muted-foreground)]">
-                快取存在<strong className="font-medium">此裝置瀏覽器</strong>
-                （localStorage），不上傳伺服器；只有按轉換時才會附在請求裡。過期請重匯 cookies
-                並覆蓋快取。進階：本機{" "}
-                <code className="rounded bg-black/10 px-1">
-                  YT_DLP_COOKIES_PATH
-                </code>
-                ／雲端{" "}
-                <code className="rounded bg-black/10 px-1">YT_DLP_COOKIES</code>
-                。{" "}
-                <a
-                  href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-2"
-                >
-                  官方匯出說明
-                </a>
-              </p>
-              <input
-                ref={cookiesFileRef}
-                type="file"
-                accept=".txt,text/plain"
-                className="hidden"
-                disabled={busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  void loadCookiesFromFile(f);
-                  // allow re-selecting the same file
-                  e.target.value = "";
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="default"
-                  disabled={busy}
-                  className="gap-1.5"
-                  onClick={() => cookiesFileRef.current?.click()}
-                >
-                  <FileUp size={14} />
-                  選擇 cookies.txt 檔案
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || !cookiesText}
-                  onClick={clearCookies}
-                >
-                  清除 cookies 快取
-                </Button>
-              </div>
-              {cookiesText.trim() ? (
-                <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                  本機快取中
-                  {cookiesFileName ? `：${cookiesFileName}` : ""}
-                  {cookiesCachedAt
-                    ? ` · ${new Date(cookiesCachedAt).toLocaleString()}`
-                    : ""}
-                  （{cookiesText.trim().length.toLocaleString()} 字元）
-                </p>
-              ) : null}
-              <textarea
-                value={cookiesText}
-                disabled={busy}
-                rows={6}
-                spellCheck={false}
-                autoComplete="off"
-                placeholder={
-                  "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\t...\n（選檔或貼上後會自動快取到本機瀏覽器）"
-                }
-                onChange={(e) => {
-                  setCookiesText(e.target.value);
-                  if (!e.target.value.trim()) {
-                    setCookiesFileName(null);
-                    setCookiesCachedAt(null);
-                  } else if (!cookiesFileName) {
-                    setCookiesFileName("cookies.txt");
-                  }
-                }}
-                className="w-full rounded-lg border border-[var(--line-soft)] bg-background px-3 py-2 font-mono text-[11px] leading-relaxed"
-              />
-            </div>
-          ) : null}
-        </div>
-
-        {/* Format */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label className="text-xs font-medium text-[var(--muted-foreground)]">
-              輸出格式
-            </label>
-            <div className="flex gap-2">
-              {FORMAT_OPTIONS.map((f) => (
-                <Button
-                  key={f}
-                  type="button"
-                  size="sm"
-                  variant={format === f ? "default" : "outline"}
-                  disabled={busy}
-                  onClick={() => setFormat(f)}
-                  className="flex-1 gap-1.5"
-                >
-                  {f === "MP3" ? <Music2 size={14} /> : <Video size={14} />}
-                  {f}
-                </Button>
+      <div className={styles.columns}>
+        <section className={styles.source} aria-labelledby="ytbili-input-title">
+          <div className={styles.sectionHead}>
+            <h3 id="ytbili-input-title">影片來源</h3>
+            <div className={styles.segments} role="group" aria-label="網址組數">
+              {URL_COUNT_OPTIONS.map((n) => (
+                <button key={n} type="button" aria-pressed={urlCount === n} disabled={busy} onClick={() => setUrlCount(n)}>{n} 組</button>
               ))}
             </div>
           </div>
-          {format === "MP4" ? (
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-[var(--muted-foreground)]">
-                MP4 畫質（優先 1080p，失敗自動降 720p）
+          <div className={styles.fields}>
+            {visibleUrls.map((url, i) => (
+              <label key={i} className={styles.field}>
+                {urlCount === 1 ? "影片網址" : "影片網址 " + (i + 1)}
+                <input
+                  type="url" value={url} disabled={busy} placeholder="貼上 YouTube 或 Bilibili 網址"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setUrlAt(i, value);
+                    if ((event.nativeEvent as InputEvent).inputType === "insertFromPaste") rememberUrls([value]);
+                  }}
+                  onFocus={() => setHistoryTarget(i)}
+                  onBlur={(event) => rememberUrls([event.currentTarget.value])}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) rememberUrls([event.currentTarget.value]);
+                  }}
+                />
               </label>
-              <div className="flex gap-2">
-                {QUALITY_OPTIONS.map((q) => (
-                  <Button
-                    key={q}
-                    type="button"
-                    size="sm"
-                    variant={mp4Quality === q ? "default" : "outline"}
-                    disabled={busy}
-                    onClick={() => setMp4Quality(q)}
-                    className="flex-1"
-                  >
-                    {q}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-[var(--muted-foreground)]">
-                MP3 品質
-              </label>
-              <p className="text-sm text-[var(--muted-foreground)]">
-                最高音質（audio-quality 0）· 可嵌入封面
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            onClick={() => void runConvert()}
-            disabled={busy || !probe?.available || filledCount === 0}
-            className="gap-1.5"
-          >
-            {busy ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Download size={16} />
-            )}
-            {busy ? "轉換中…" : `轉成 ${format}`}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={clearUrls}
-            className="gap-1.5"
-          >
-            <Trash2 size={14} />
-            清除網址
-          </Button>
-          <p className="text-sm text-[var(--muted-foreground)]">{status}</p>
-        </div>
-
-        {busy ? (
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--line-soft)]">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-[linear-gradient(135deg,var(--accent-strong),var(--accent))]" />
+            ))}
           </div>
-        ) : null}
-      </DataCard>
+          <details className={styles.disclosure}>
+            <summary><Clock3 size={16} /> 最近瀏覽紀錄 <span className={styles.count}>{history.length}</span><ChevronDown size={15} /></summary>
+            {!history.length ? (
+              <p className={styles.hint}>在此輸入過的影片網址會保留在這個瀏覽器。</p>
+            ) : (
+              <>
+                <div className={styles.historyActions}>
+                  {urlCount > 1 && (
+                    <label>填入位置
+                      <select aria-label="填入位置" disabled={busy} value={target} onChange={(event) => setHistoryTarget(Number(event.target.value))}>
+                        {visibleUrls.map((_, i) => <option key={i} value={i}>網址 {i + 1}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <button type="button" onClick={clearAll}>清空瀏覽紀錄</button>
+                </div>
+                <ul className={styles.historyList}>
+                  {history.map((url) => (
+                    <li key={url}>
+                      <button type="button" className={styles.reuse} disabled={busy}
+                        title={"填入網址 " + (target + 1) + "：" + url}
+                        aria-label={"填入網址 " + (target + 1) + "：" + url}
+                        onClick={() => { setUrlAt(target, url); rememberUrls([url]); }}>
+                        {url}
+                      </button>
+                      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={"開啟原影片：" + url} title="開啟原影片"
+                        onClick={() => rememberUrls([url])}><ExternalLink size={15} /></a>
+                      <button type="button" onClick={() => removeSearch(url)} aria-label={"移除網址：" + url} title="移除網址"><X size={15} /></button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </details>
 
-      <DataCard className="space-y-3 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold">記錄</h4>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={!logLines.length}
-            onClick={() => setLogLines([])}
-          >
-            清空記錄
-          </Button>
+          <div className={styles.disclosure}>
+            <button type="button" className={styles.disclosureButton} aria-expanded={showCookies} aria-controls="ytbili-cookies"
+              onClick={() => setShowCookies(!showCookies)}>
+              <Settings2 size={16} /> 登入 cookies
+              <span className={styles.meta}>{cookiesText.trim() ? "已載入" : probe?.hasEnvCookies ? "伺服器已設定" : hasYoutubeUrl ? "YouTube 必填" : "選填"}</span>
+              <ChevronDown size={15} />
+            </button>
+            <div id="ytbili-cookies" hidden={!showCookies} className={styles.cookieBody}>
+              <p>請載入對應網站的 Netscape cookies.txt。YouTube 雲端轉檔需要登入，Bilibili 依影片與畫質權限而定。</p>
+              <p>內容快取於此瀏覽器，按下轉檔時會傳給伺服器。亦可設定 <code>YT_DLP_COOKIES_PATH</code> 或 <code>YT_DLP_COOKIES</code>。</p>
+              <input ref={cookiesFileRef} type="file" accept=".txt,text/plain" hidden disabled={busy}
+                onChange={(event) => { void loadCookiesFromFile(event.target.files?.[0] ?? null); event.target.value = ""; }} />
+              <div className={styles.buttonRow}>
+                <button type="button" disabled={busy} onClick={() => cookiesFileRef.current?.click()}><FileUp size={15} /> 選擇 cookies.txt</button>
+                <button type="button" disabled={busy || !cookiesText} onClick={clearCookies}>清除 cookies 快取</button>
+                <a href="https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp" target="_blank" rel="noopener noreferrer">匯出說明</a>
+              </div>
+              {cookiesFileName && <p>{cookiesFileName}{cookiesCachedAt && " · " + new Date(cookiesCachedAt).toLocaleString()}</p>}
+              <textarea aria-label="Netscape cookies.txt 內容" value={cookiesText} disabled={busy} rows={4}
+                spellCheck={false} autoComplete="off" placeholder="貼上 Netscape cookies.txt 內容"
+                onChange={(event) => { setCookiesText(event.target.value); setCookiesFileName(event.target.value.trim() ? cookiesFileName || "cookies.txt" : null); }} />
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.output} aria-labelledby="ytbili-output-title">
+          <h3 id="ytbili-output-title">輸出設定</h3>
+          <fieldset>
+            <legend>輸出格式</legend>
+            <div className={styles.choices}>
+              {FORMAT_OPTIONS.map((f) => (
+                <button key={f} type="button" aria-pressed={format === f} disabled={busy} onClick={() => setFormat(f)}>
+                  {f === "MP3" ? <Music2 size={17} /> : <Video size={17} />}{f}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {format === "MP4" ? (
+            <fieldset>
+              <legend>優先畫質</legend>
+              <div className={styles.choices}>
+                {QUALITY_OPTIONS.map((q) => <button key={q} type="button" aria-pressed={mp4Quality === q}
+                  disabled={busy} onClick={() => setMp4Quality(q)}>{q}</button>)}
+              </div>
+            </fieldset>
+          ) : <p className={styles.hint}>MP3 使用來源可提供的最高音質。</p>}
+          <div className={styles.actions}>
+            <button type="button" className={styles.convert} disabled={busy || !probe?.available || filledCount === 0} onClick={() => void runConvert()}>
+              {busy ? <Loader2 size={17} className="motion-safe:animate-spin" /> : <Download size={17} />}
+              {busy ? "轉換中…" : "轉成 " + format}
+            </button>
+            <button type="button" disabled={busy || !filledCount} onClick={clearUrls}><Trash2 size={15} /> 清除網址</button>
+          </div>
+        </section>
+      </div>
+
+      <div className={styles.status}>
+        <div><span role="status">{status}</span>{busy && percent !== undefined && <strong>{percent}%</strong>}</div>
+        {busy && <progress aria-label="下載進度" max={100} value={percent} />}
+      </div>
+      <section className={styles.log}>
+        <div className={styles.logHead}>
+          <h3><button type="button" aria-expanded={logOpen} aria-controls="ytbili-log" onClick={() => setLogOpen(!logOpen)}>
+            <ChevronDown size={16} /> 記錄
+          </button></h3>
+          {logOpen && <button type="button" disabled={!logLines.length} onClick={() => setLogLines([])}>清空記錄</button>}
         </div>
-        <pre
-          ref={logPreRef}
-          className="max-h-72 min-h-[140px] overflow-auto rounded-xl bg-black/85 p-3 text-[11px] leading-relaxed text-emerald-100"
-        >
-          {logLines.length
-            ? logLines.join("\n")
-            : "（尚無記錄 — 轉換時會即時顯示 yt-dlp 訊息）"}
+        <pre id="ytbili-log" ref={logPreRef} hidden={!logOpen}>
+          {logLines.length ? logLines.join("\n") : "尚無轉檔記錄"}
         </pre>
-        <p className="text-[11px] leading-relaxed text-[var(--muted-foreground)]">
-          功能參考{" "}
-          <a
-            href={SOURCE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2"
-          >
-            huang1988pioneer/YoutubeBilibiliMP4MP3Converter
-          </a>
-          。僅供合法授權／個人備份用途。YouTube 在雲端常要求 cookies（上方可貼
-          cookies.txt）。若平台提供中文字幕，會一併下載（ZIP 時含 .srt）。
-        </p>
-      </DataCard>
-    </div>
+      </section>
+      <footer className={styles.footnote}>僅供授權內容與個人備份。來源提供中文字幕時會一併下載。</footer>
+    </section>
   );
 }

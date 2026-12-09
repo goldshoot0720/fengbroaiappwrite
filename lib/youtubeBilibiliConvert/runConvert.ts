@@ -4,6 +4,7 @@
  */
 
 import { spawn } from "child_process";
+import { createInterface } from "node:readline";
 import { readdir, stat } from "fs/promises";
 import { join, dirname } from "path";
 import type { ConvertTools } from "./resolveTools";
@@ -199,6 +200,7 @@ function buildArgs(opts: {
   // Fail faster / cleaner logs when the platform hangs or rate-limits.
   args.push("--no-playlist");
   args.push("--newline");
+  args.push("--progress", "--progress-delta", "0.5");
   args.push("--no-colors");
   args.push("--socket-timeout", "30");
   args.push("--retries", "3");
@@ -402,16 +404,12 @@ function runProcess(
       }
     }, 5_000);
 
-    const feed = (buf: Buffer) => {
-      lastActivity = Date.now();
-      const text = buf.toString("utf8");
-      for (const line of text.split(/\r?\n/)) {
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on("data", () => { lastActivity = Date.now(); });
+      createInterface({ input: stream, crlfDelay: Infinity }).on("line", (line) => {
         if (line.trim()) onLog(line);
-      }
-    };
-
-    child.stdout?.on("data", feed);
-    child.stderr?.on("data", feed);
+      });
+    }
 
     child.on("error", (err) => {
       finish(() => reject(err));
@@ -661,7 +659,7 @@ export async function convertUrls(opts: {
   timeoutMsPerUrl?: number;
   cookiesPath?: string | null;
   /** Live log sink for streaming responses. */
-  onLogLine?: (line: string) => void;
+  onLogLine?: (line: string, item?: number) => void;
 }): Promise<ConvertBatchResult> {
   const results: ConvertOneResult[] = [];
   const allFiles: string[] = [];
@@ -716,7 +714,7 @@ export async function convertUrls(opts: {
       mp4Quality: opts.mp4Quality,
       timeoutMs: timeoutMsPerUrl,
       cookiesPath: opts.cookiesPath,
-      onLogLine: opts.onLogLine,
+      onLogLine: (line) => opts.onLogLine?.(line, i + 1),
     });
     results.push(one);
     // Detail lines already streamed via onLogLine; keep batch.logs complete for non-stream API.
