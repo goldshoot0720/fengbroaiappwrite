@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { DataCard } from "@/components/ui/data-card";
 import { Button } from "@/components/ui/button";
+import { assemblyAiSubtitles } from "@/lib/videoMerge/assemblyai";
 import { getExportFilename } from "@/lib/utils";
 import {
   LOOP_LIMITS,
@@ -102,6 +103,7 @@ export default function VideoMergeTool() {
   const [dragging, setDragging] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [scriptText, setScriptText] = useState("");
+  const lastGeneratedScript = useRef("");
   const [scriptPreview, setScriptPreview] = useState<{
     cueCount: number;
     source: string;
@@ -114,6 +116,14 @@ export default function VideoMergeTool() {
   const [asrLanguage, setAsrLanguage] = useState<"chinese" | "english" | "auto">(
     "chinese"
   );
+  const [provider, setProvider] = useState<"whisper" | "assemblyai">("whisper");
+  const [assemblyKey, setAssemblyKey] = useState("");
+  const cloudLifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    cloudLifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const [asrBusy, setAsrBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -439,6 +449,9 @@ export default function VideoMergeTool() {
     void clearStoredPreview();
     setAutoSubs(false);
     setAsrLanguage("chinese");
+    setProvider("whisper");
+    setAssemblyKey("");
+    lastGeneratedScript.current = "";
     try {
       localStorage.removeItem(LOOP_STORE_KEY);
       localStorage.removeItem(SCRIPT_STORE_KEY);
@@ -512,45 +525,41 @@ export default function VideoMergeTool() {
     );
   }, [lastSrt, scriptPreview?.srt]);
 
-  const runWhisperPreview = useCallback(async () => {
-    if (asrBusy || merging) return;
-    if (!audioFile || noAudio) {
-      setStatus("請先選擇自訂音軌（MP3 等），再執行 Whisper 辨識");
-      return;
+  const recognizeAudio = useCallback(async (audio: File, onProgress: (ratio: number) => void) => {
+    if (provider === "assemblyai") {
+      const signal = cloudLifetime.current!.signal;
+      return assemblyAiSubtitles(audio, assemblyKey, asrLanguage, signal, setStatus);
     }
+    const result = await transcribeAudioToSubtitles(audio, {
+      language: asrLanguage === "auto" ? null : asrLanguage,
+      onStatus: setStatus, onProgress, onLog: appendLog,
+    });
+    return { srt: result.srt, cueCount: result.chunks.length };
+  }, [appendLog, provider, assemblyKey, asrLanguage]);
+
+  const providerName = provider === "assemblyai" ? "AssemblyAI" : "Whisper";
+  const runAsrPreview = useCallback(async () => {
+    if (merging || asrBusy || !audioFile || noAudio) return;
     setAsrBusy(true);
-    setShowLog(true);
     setProgress(0);
     try {
-      const result = await transcribeAudioToSubtitles(audioFile, {
-        language: asrLanguage === "auto" ? null : asrLanguage,
-        onStatus: (s) => setStatus(s),
-        onProgress: (r) => setProgress(Math.round(r * 100)),
-        onLog: appendLog,
-      });
+      const result = await recognizeAudio(audioFile, (r) => setProgress(Math.round(r * 100)));
       setLastSrt(result.srt);
-      setScriptPreview({
-        cueCount: result.chunks.length,
-        source: "whisper",
-        mode: "asr",
-        srt: result.srt,
-      });
-      // Also fill textarea so user can edit before merge
-      if (!scriptText.trim()) {
+      setScriptPreview({ ...result, source: provider, mode: "asr" });
+      if (!scriptText.trim() || scriptText === lastGeneratedScript.current) {
         setScriptText(result.srt);
+        lastGeneratedScript.current = result.srt;
       }
-      setStatus(
-        `Whisper 就緒：${result.chunks.length} 句（model=${result.modelId || "?"}）`
-      );
+      setStatus(`${providerName} 就緒，共 ${result.cueCount} 句字幕。`);
       setProgress(100);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Whisper 辨識失敗";
+      const message = err instanceof Error ? err.message : "語音辨識失敗";
       setStatus(message);
       appendLog(message);
     } finally {
       setAsrBusy(false);
     }
-  }, [appendLog, asrBusy, asrLanguage, audioFile, merging, noAudio, scriptText]);
+  }, [appendLog, recognizeAudio, asrBusy, audioFile, merging, noAudio, provider, providerName, scriptText]);
 
   const onScriptFile = useCallback(async (file: File | null) => {
     if (!file) return;
@@ -640,28 +649,17 @@ export default function VideoMergeTool() {
 
       let subtitleSrt: string | null = null;
       const wantAsr =
-        autoSubs && Boolean(audioFile) && !noAudio && !scriptText.trim();
+        autoSubs && !noAudio && !scriptText.trim() && (provider === "assemblyai" || Boolean(audioFile));
+      const cloudAsr = wantAsr && provider === "assemblyai";
+      if (cloudAsr && !assemblyKey.trim()) throw new Error("請輸入 AssemblyAI API 金鑰。");
       const wantScript = Boolean(scriptText.trim());
 
-      if (wantAsr && audioFile) {
-        appendLog("依音軌 Whisper 自動辨識字幕…");
-        const result = await transcribeAudioToSubtitles(audioFile, {
-          language: asrLanguage === "auto" ? null : asrLanguage,
-          onStatus: (s) => setStatus(s),
-          onProgress: (r) => setProgress(Math.round(r * 40)),
-          onLog: appendLog,
-        });
+      if (wantAsr && !cloudAsr && audioFile) {
+        const result = await recognizeAudio(audioFile, (r) => setProgress(Math.round(r * 40)));
         subtitleSrt = result.srt;
         setLastSrt(result.srt);
-        setScriptPreview({
-          cueCount: result.chunks.length,
-          source: "whisper",
-          mode: "asr",
-          srt: result.srt,
-        });
-        appendLog(
-          `Whisper 字幕：${result.chunks.length} 句 · model=${result.modelId || "?"}`
-        );
+        setScriptPreview({ ...result, source: provider, mode: "asr" });
+        appendLog(`${providerName} 字幕，共 ${result.cueCount} 句。`);
       } else if (wantScript) {
         let audioDur: number | null = null;
         if (audioFile && !noAudio) {
@@ -688,16 +686,23 @@ export default function VideoMergeTool() {
         appendLog(
           `語音稿字幕：${built.cueCount} 句 · source=${built.source} · mode=${built.mode}`
         );
-      } else if (autoSubs && !audioFile) {
+      } else if (autoSubs && !audioFile && !cloudAsr) {
         appendLog("已勾選自動辨識但未選音軌，略過字幕");
       }
 
-      const asrProgressBase = wantAsr ? 40 : 0;
-      const asrProgressScale = wantAsr ? 60 : 100;
+      const asrProgressBase = wantAsr && !cloudAsr ? 40 : 0;
+      const asrProgressScale = 100 - asrProgressBase;
       const { blob, subtitlesEmbedded } = await mergeVideos(files, {
         noAudio,
         audioFile: noAudio ? null : audioFile,
         subtitleSrt,
+        transcribeMergedAudio: cloudAsr ? async (audio) => {
+          const result = await assemblyAiSubtitles(audio, assemblyKey, asrLanguage, cloudLifetime.current!.signal, setStatus);
+          subtitleSrt = result.srt;
+          setLastSrt(result.srt);
+          setScriptPreview({ ...result, source: "assemblyai", mode: "asr" });
+          return result.srt;
+        } : undefined,
         clipDurations,
         loop,
         onLog: appendLog,
@@ -735,6 +740,10 @@ export default function VideoMergeTool() {
     appendLog,
     asrBusy,
     asrLanguage,
+    assemblyKey,
+    provider,
+    providerName,
+    recognizeAudio,
     audioFile,
     autoSubs,
     loopCount,
@@ -773,8 +782,7 @@ export default function VideoMergeTool() {
             <div className="min-w-0">
               <h3 className="text-lg font-semibold">影片合併 VideoMerge</h3>
               <p className="text-sm text-muted-foreground">
-                多段影片首尾幀預覽、排序、自訂音軌、語音稿／Whisper 字幕後合併為 MP4。本機
-                FFmpeg.wasm + Transformers.js 處理，不上傳伺服器。
+                排列影片、選擇音軌與字幕後，在本機合併為 MP4。支援語音稿、Whisper 與 AssemblyAI 字幕。
               </p>
             </div>
           </div>
@@ -864,7 +872,7 @@ export default function VideoMergeTool() {
             type="button"
             variant="outline"
             size="sm"
-            disabled={merging || clips.length === 0}
+            disabled={merging || asrBusy || clips.length === 0}
             onClick={clearAll}
             className="gap-1.5 text-red-600 dark:text-red-400"
           >
@@ -875,7 +883,7 @@ export default function VideoMergeTool() {
             <input
               type="checkbox"
               checked={noAudio}
-              disabled={merging}
+              disabled={merging || asrBusy}
               onChange={(e) => setNoAudio(e.target.checked)}
               className="size-4 accent-[var(--accent)]"
             />
@@ -983,7 +991,7 @@ export default function VideoMergeTool() {
               type="button"
               size="sm"
               variant="outline"
-              disabled={merging || noAudio}
+              disabled={merging || asrBusy || noAudio}
               onClick={() => audioInputRef.current?.click()}
             >
               選擇音訊
@@ -992,7 +1000,7 @@ export default function VideoMergeTool() {
               type="button"
               size="sm"
               variant="ghost"
-              disabled={merging || !audioFile}
+              disabled={merging || asrBusy || !audioFile}
               onClick={() => {
                 pickAudio(null);
                 setStatus("已清除自訂音軌");
@@ -1010,26 +1018,35 @@ export default function VideoMergeTool() {
           </div>
           <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line-soft)] pt-3">
             <label className="flex items-center gap-2 text-sm">
+              字幕辨識服務
+              <select value={provider} disabled={merging || asrBusy}
+                className="min-h-10 rounded-lg border border-input bg-background px-2"
+                onChange={(e) => { setProvider(e.target.value as "whisper" | "assemblyai"); setAutoSubs(false); }}>
+                <option value="whisper">Whisper（本機）</option>
+                <option value="assemblyai">AssemblyAI（雲端）</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={autoSubs}
-                disabled={merging || asrBusy || noAudio || !audioFile}
+                disabled={merging || asrBusy || noAudio || (provider === "whisper" && !audioFile)}
                 onChange={(e) => {
                   const on = e.target.checked;
                   setAutoSubs(on);
                   if (on && scriptText.trim()) {
-                    setStatus("已有語音稿時優先用講稿；清除講稿後合併才會跑 Whisper");
+                    setStatus("已有語音稿時優先用講稿；清除講稿後，合併時會使用所選辨識服務");
                   }
                 }}
                 className="h-4 w-4 rounded border-[var(--line-soft)]"
               />
-              <span>依音軌 Whisper 自動辨識字幕</span>
+              <span>合併時使用 {providerName} 自動辨識字幕</span>
             </label>
             <label className="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
               語言
               <select
                 value={asrLanguage}
-                disabled={merging || asrBusy || !autoSubs}
+                disabled={merging || asrBusy}
                 onChange={(e) =>
                   setAsrLanguage(e.target.value as "chinese" | "english" | "auto")
                 }
@@ -1044,18 +1061,24 @@ export default function VideoMergeTool() {
               type="button"
               size="sm"
               variant="outline"
-              disabled={merging || asrBusy || noAudio || !audioFile}
-              onClick={() => void runWhisperPreview()}
+              disabled={merging || asrBusy || noAudio || !audioFile || (provider === "assemblyai" && !assemblyKey.trim())}
+              onClick={() => void runAsrPreview()}
               className="gap-1"
             >
               {asrBusy ? <Loader2 size={14} className="animate-spin" /> : null}
               {asrBusy ? "辨識中…" : "先辨識預覽"}
             </Button>
           </div>
-          <p className="text-[11px] leading-relaxed text-[var(--muted-foreground)]">
-            首次需下載 Whisper 模型（約數十 MB，之後快取）。有現成講稿時建議直接貼語音稿，較快也較準。
-            勾選自動辨識且<strong>未填講稿</strong>時，合併會先跑 ASR 再合成。
-          </p>
+          {provider === "assemblyai" ? (
+            <div className="grid gap-2">
+              <label className="grid max-w-md gap-1 text-sm">AssemblyAI API 金鑰
+                <input type="password" autoComplete="off" spellCheck={false} disabled={merging || asrBusy}
+                  className="min-h-10 rounded-lg border border-input bg-background px-3"
+                  value={assemblyKey} onChange={(e) => setAssemblyKey(e.target.value)} />
+              </label>
+              <p className="text-sm text-muted-foreground">預覽會送出所選自訂音軌；合併時則送出成片音軌，依 AssemblyAI 帳戶用量計費。金鑰僅供本頁使用。</p>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Whisper 在本機辨識自訂音軌，首次使用會下載模型。</p>}
         </div>
 
         {/* Script / subtitles */}
@@ -1141,7 +1164,7 @@ export default function VideoMergeTool() {
             <div className="rounded-xl border border-violet-200/70 bg-violet-50/60 p-3 text-xs dark:border-violet-900/50 dark:bg-violet-950/30">
               <p className="font-medium text-violet-900 dark:text-violet-100">
                 {scriptPreview.cueCount} 句字幕 ·{" "}
-                {scriptPreview.source === "whisper"
+                {scriptPreview.source === "assemblyai" ? "AssemblyAI 自動辨識" : scriptPreview.source === "whisper"
                   ? "Whisper 自動辨識"
                   : scriptPreview.source === "timed"
                     ? "時間軸格式"
@@ -1179,7 +1202,7 @@ export default function VideoMergeTool() {
                 ? "辨識中…"
                 : `合併為 MP4（${readyClips.length} 段）`}
           </Button>
-          <p className="text-sm text-[var(--muted-foreground)]">{status}</p>
+          <p role="status" className="text-sm text-[var(--muted-foreground)]">{status}</p>
         </div>
 
         {(merging || asrBusy || progress > 0) && (

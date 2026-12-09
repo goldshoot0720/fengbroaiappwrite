@@ -3,8 +3,8 @@
  * Adapted from huang1988pioneer/VideoMerge (merge.js).
  */
 
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg } from "@ffmpeg/ffmpeg";
+import { loadBrowserFFmpeg } from "@/lib/browserFfmpeg";
 
 let ffmpeg: FFmpeg | null = null;
 let loadPromise: Promise<FFmpeg> | null = null;
@@ -12,12 +12,6 @@ let progressListenerBound = false;
 let activeProgressSink: ((ev: { progress?: number; time?: number }) => void) | null =
   null;
 let activeLogSink: ((msg: string) => void) | null = null;
-
-const CORE_CANDIDATES = [
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm",
-  "https://unpkg.com/@ffmpeg/core@0.12.10/dist/esm",
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd",
-];
 
 export const LOOP_LIMITS = {
   maxCount: 999,
@@ -39,6 +33,7 @@ export type MergeHooks = {
   audioFile?: File | null;
   /** Soft-mux SRT (mov_text). Empty/null = no subtitle track. */
   subtitleSrt?: string | null;
+  transcribeMergedAudio?: (audio: Blob) => Promise<string>;
   clipDurations?: number[];
   loop?: LoopOptions;
   onLog?: (msg: string) => void;
@@ -82,47 +77,19 @@ function bindInstanceEvents(instance: FFmpeg) {
   progressListenerBound = true;
 }
 
-async function loadFromBase(
-  base: string,
-  onLog?: (msg: string) => void
-): Promise<FFmpeg> {
-  progressListenerBound = false;
-  const instance = new FFmpeg();
-  activeLogSink = onLog || null;
-  bindInstanceEvents(instance);
-
-  const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, "text/javascript");
-  const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm");
-  await instance.load({ coreURL, wasmURL });
-  return instance;
-}
-
 export async function ensureFFmpeg(onLog?: (msg: string) => void): Promise<FFmpeg> {
   activeLogSink = onLog || null;
 
   if (ffmpeg?.loaded) return ffmpeg;
   if (loadPromise) return loadPromise;
 
-  loadPromise = (async () => {
-    const errors: string[] = [];
-    for (const base of CORE_CANDIDATES) {
-      try {
-        onLog?.(`載入 FFmpeg 核心：${base}`);
-        const instance = await loadFromBase(base, onLog);
-        ffmpeg = instance;
-        onLog?.("FFmpeg 載入完成");
-        return instance;
-      } catch (err) {
-        errors.push(`${base}: ${err instanceof Error ? err.message : String(err)}`);
-        onLog?.(
-          `載入失敗，嘗試下一個來源… (${err instanceof Error ? err.message : err})`
-        );
-      }
-    }
-    throw new Error(
-      `無法載入 FFmpeg（需要網路下載核心約 30MB）。\n${errors.join("\n")}`
-    );
-  })();
+  onLog?.("載入本機 FFmpeg 轉檔引擎…");
+  loadPromise = loadBrowserFFmpeg().then((instance) => {
+    bindInstanceEvents(instance);
+    ffmpeg = instance;
+    onLog?.("FFmpeg 載入完成");
+    return instance;
+  });
 
   try {
     return await loadPromise;
@@ -665,8 +632,8 @@ export async function mergeVideos(
   const useCustomAudio = Boolean(audioFile) && !noAudio;
   const stripOriginalAudio = noAudio || useCustomAudio;
   const needsLoop = Boolean(loop?.mode && loop.mode !== "once");
-  const srtText = String(subtitleSrt || "").replace(/^\uFEFF/, "").trim();
-  const useSubtitles = Boolean(srtText);
+  let srtText = String(subtitleSrt || "").replace(/^\uFEFF/, "").trim();
+  const useSubtitles = Boolean(srtText || hooks.transcribeMergedAudio);
 
   const durs = files.map((_, i) => {
     const d = Number(clipDurations[i]);
@@ -729,7 +696,7 @@ export async function mergeVideos(
   if (useCustomAudio && audioFile) {
     onLog?.(`選項：自訂音軌 ${audioFile.name}（取代原影片聲音）`);
   }
-  if (useSubtitles) {
+  if (srtText) {
     onLog?.(`選項：語音稿字幕（SRT ${srtText.length} 字元）`);
   }
   if (loop?.mode && loop.mode !== "once") {
@@ -845,7 +812,17 @@ export async function mergeVideos(
     }
 
     let subtitlesEmbedded = false;
-    if (useSubtitles) {
+    if (!srtText && hooks.transcribeMergedAudio) {
+      onStatus?.("正在擷取合併後的音軌…");
+      const name = "subtitle-audio.mp3";
+      written.push(name);
+      const code = await ff.exec(["-i", currentVideo, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "48k", "-y", name]);
+      if (code !== 0) throw new Error("無法擷取字幕用音軌，請確認影片含有聲音或選擇自訂音軌。");
+      const bytes = await ff.readFile(name);
+      if (typeof bytes === "string" || !bytes.length) throw new Error("合併後的音軌是空的。");
+      srtText = await hooks.transcribeMergedAudio(new Blob([new Uint8Array(bytes)], { type: "audio/mpeg" }));
+    }
+    if (srtText) {
       tracker.start("subs");
       const srtName = "subs.srt";
       await ff.writeFile(srtName, srtText);

@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const nextConfig: NextConfig = {
   // 動態模式配置 - 支援 API 路由和伺服器端功能
@@ -102,4 +105,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD) {
+    // Serve the published ES modules unchanged so their worker and WASM imports stay same-origin.
+    const dest = join(process.cwd(), "public", "media-codecs");
+    const workerDir = dirname(require.resolve("@ffmpeg/ffmpeg/worker"));
+    const coreDir = join(dirname(require.resolve("@ffmpeg/core")), "../esm");
+    mkdirSync(dest, { recursive: true });
+    for (const name of readdirSync(workerDir).filter((name) => name.endsWith(".js"))) {
+      copyFileSync(join(workerDir, name), join(dest, name));
+    }
+    for (const name of ["ffmpeg-core.js", "ffmpeg-core.wasm"]) {
+      copyFileSync(join(coreDir, name), join(dest, name));
+    }
+  }
+  return nextConfig;
+}

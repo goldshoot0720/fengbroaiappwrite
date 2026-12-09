@@ -18,6 +18,7 @@ import {
 import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { isAllowedMediaUrl, normalizeMediaUrl } from "@/lib/youtubeBilibiliConvert/url";
 import styles from "./YoutubeBilibiliConvertTool.module.css";
+import LocalMp3Panel from "./LocalMp3Panel";
 
 const SOURCE_URL =
   "https://github.com/huang1988pioneer/YoutubeBilibiliMP4MP3Converter";
@@ -122,6 +123,8 @@ function isHistoryUrl(value: string) {
 }
 
 export default function YoutubeBilibiliConvertTool() {
+  const [sourceMode, setSourceMode] = useState<"url" | "file">("url");
+  const [localBusy, setLocalBusy] = useState(false);
   const [urlCount, setUrlCount] = useState<number>(1);
   const [urls, setUrls] = useState<string[]>(() => Array(7).fill(""));
   const [format, setFormat] = useState<"MP3" | "MP4">("MP3");
@@ -685,13 +688,21 @@ export default function YoutubeBilibiliConvertTool() {
         <AudioLines className={styles.mark} size={34} aria-hidden="true" />
         <div>
           <h2 id="ytbili-heading">YouTube / Bilibili <span>→ MP3 / MP4</span></h2>
-          <p>貼上影片網址，選擇格式後下載。</p>
+          <p>貼上影片網址，或選擇本機影音檔轉成 MP3。</p>
         </div>
         <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className={styles.reference}>
           參考專案 <ExternalLink size={14} />
         </a>
       </header>
 
+      <div className={styles.sourcePicker} role="group" aria-label="轉檔來源">
+        <div className={styles.segments}>
+          <button type="button" aria-pressed={sourceMode === "url"} disabled={busy || localBusy} onClick={() => setSourceMode("url")}>影片網址</button>
+          <button type="button" aria-pressed={sourceMode === "file"} disabled={busy || localBusy} onClick={() => setSourceMode("file")}>本機檔案</button>
+        </div>
+      </div>
+      {sourceMode === "file" && <LocalMp3Panel busy={localBusy} setBusy={setLocalBusy} />}
+      <div hidden={sourceMode !== "url"}>
       <div className={styles.engine}>
         <div role="status">
           <strong>{probeLoading ? "檢查轉檔工具中…" : probe?.available ? "轉檔工具就緒" : "轉檔工具未就緒"}</strong>
@@ -852,6 +863,7 @@ export default function YoutubeBilibiliConvertTool() {
         </pre>
       </section>
       <footer className={styles.footnote}>僅供授權內容與個人備份。來源提供中文字幕時會一併下載。</footer>
+      </div>
     </section>
   );
 }

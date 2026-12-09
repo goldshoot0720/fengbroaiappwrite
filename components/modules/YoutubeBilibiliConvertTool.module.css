@@ -61,6 +61,9 @@
 .source h3, .output h3 { font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
 .segments, .choices { display: flex; }
 .segments { gap: 2px; }
+.sourcePicker { padding: 12px clamp(16px, 2.6vw, 32px); border-bottom: 1px solid var(--border); }
+.field input[type="file"] { font-family: inherit; min-height: 44px; }
+.field input::file-selector-button { margin-inline-end: 8px; cursor: pointer; }
 .workspace :is(.segments,.choices,.actions,.buttonRow,.historyActions,.engine,.logHead) button,
 .historyActions select {
   display: inline-flex;
