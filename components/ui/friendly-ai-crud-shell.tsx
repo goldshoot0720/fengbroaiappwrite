@@ -63,11 +63,6 @@ interface FriendlyAiCrudShellProps {
    * existing full-width position below the search/summary area.
    */
   voicePanel?: ReactNode;
-  /**
-   * Optional compact control rendered in the same row as voicePanel/AI 建議
-   * (e.g. a "清除篩選" button), instead of taking its own full-width row below.
-   */
-  extraPanel?: ReactNode;
 }
 
 const toneStyles: Record<Tone, string> = {
@@ -79,7 +74,7 @@ const toneStyles: Record<Tone, string> = {
 };
 
 const suggestionToneStyles: Record<Tone, string> = {
-  neutral: "border-white/10 bg-white/5",
+  neutral: "border-border bg-muted",
   blue: "border-info/30 bg-info/10",
   amber: "border-warning/30 bg-warning/10",
   green: "border-success/30 bg-success/10",
@@ -111,16 +106,13 @@ export function FriendlyAiCrudShell({
   defaultSuggestionsOpen = false,
   density = "cozy",
   voicePanel,
-  extraPanel,
 }: FriendlyAiCrudShellProps) {
   const storageKey = recentSearchKey || title;
   const suggestionsContentId = useId();
   const [suggestionsOpen, setSuggestionsOpen] = useState(defaultSuggestionsOpen);
   const toggleSuggestionsLabel = suggestionsOpen ? "收起 AI 建議" : "展開 AI 建議";
   const compact = density === "compact";
-  // Only kicks in for modules that hide the shell's own search bar (currently just subscription),
-  // so it never changes the layout for modules still relying on the default search block.
-  const summariesBesideVoice = hideSearch && Boolean(voicePanel);
+  const summaryOnly = hideSearch && !searchExtras && modeItems.length === 0;
 
   return (
     <section
@@ -131,7 +123,7 @@ export function FriendlyAiCrudShell({
       )}
     >
       <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4 md:gap-5")}>
-        <div className={cn("workspace-heading flex flex-col xl:flex-row xl:items-start xl:justify-between", compact ? "gap-3" : "gap-4")}>
+        <div className={cn("workspace-heading flex flex-col", summaryOnly ? "lg:flex-row lg:items-center" : "xl:flex-row xl:items-start xl:justify-between", compact ? "gap-3" : "gap-4")}>
           <div className="min-w-0 flex-1">
             {intro ?? (
               <WorkspaceModuleIntro
@@ -143,7 +135,7 @@ export function FriendlyAiCrudShell({
             )}
           </div>
           {toolbar ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2 xl:max-w-[55%] xl:justify-end">
+            <div className={cn("flex min-w-0 flex-wrap items-center gap-2", summaryOnly ? "lg:max-w-[62%]" : "xl:max-w-[55%] xl:justify-end")}>
               {toolbar}
             </div>
           ) : null}
@@ -153,14 +145,14 @@ export function FriendlyAiCrudShell({
           className={cn(
             "flex flex-col",
             compact ? "gap-2.5" : "gap-4",
-            summariesBesideVoice && "xl:flex-row xl:items-start"
+            summaryOnly && "lg:flex-row lg:items-center lg:has-[[aria-expanded=true]]:flex-col lg:has-[[aria-expanded=true]]:items-stretch"
           )}
         >
           <div
             className={cn(
-              "min-w-0 rounded-lg border border-[var(--line-soft)] bg-[var(--panel-soft)]",
-              compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4",
-              summariesBesideVoice && "xl:shrink-0"
+              "min-w-0",
+              summaryOnly ? "lg:flex-1" : "rounded-lg border border-border bg-muted",
+              !summaryOnly && (compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4")
             )}
           >
             {/* ── Search input with recent searches ── */}
@@ -212,7 +204,19 @@ export function FriendlyAiCrudShell({
                 })}
               </div>
             ) : null}
-            {summaries.length > 0 ? (
+            {summaryOnly ? (
+              <dl className="grid grid-cols-6 gap-y-3 sm:grid-cols-5 sm:divide-x sm:divide-border">
+                {summaries.map((item) => (
+                  <div key={item.label} className="col-span-2 min-w-0 px-2 max-sm:nth-[-n+2]:col-span-3 sm:col-span-1 sm:first:pl-0 xl:px-4">
+                    <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                    <dd className={cn("break-words text-lg font-semibold tabular-nums xl:text-xl",
+                      item.tone === "green" && "text-success", item.tone === "amber" && "text-[var(--accent-strong)]")}>
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : summaries.length > 0 ? (
               <div className={cn("flex flex-wrap", (!hideSearch || modeItems.length > 0) ? (compact ? "mt-2.5 gap-2" : "mt-4 gap-3") : (compact ? "gap-2" : "gap-3"))}>
                 {summaries.map((item) => (
                   <div
@@ -223,7 +227,7 @@ export function FriendlyAiCrudShell({
                       toneStyles[item.tone || "neutral"]
                     )}
                   >
-                    <div className="text-xs font-semibold uppercase tracking-wide opacity-80">{item.label}</div>
+                    <div className="text-xs font-semibold opacity-80">{item.label}</div>
                     <div className={cn("font-black leading-none", compact ? "mt-1 text-lg" : "mt-1.5 text-2xl")}>{item.value}</div>
                     {item.detail ? <div className="mt-1 text-xs opacity-80">{item.detail}</div> : null}
                   </div>
@@ -232,37 +236,27 @@ export function FriendlyAiCrudShell({
             ) : null}
           </div>
 
-          <div
-            className={cn(
-              voicePanel
-                ? cn("grid gap-2.5 xl:items-start", extraPanel ? "xl:grid-cols-[1fr_1fr_auto]" : "xl:grid-cols-2")
-                : extraPanel
-                  ? "grid gap-2.5 xl:grid-cols-[1fr_auto] xl:items-start"
-                  : "flex flex-col",
-              !voicePanel && !extraPanel && (compact ? "gap-2.5" : "gap-4"),
-              summariesBesideVoice && "xl:min-w-0 xl:flex-1"
-            )}
-          >
+          <div className={cn("grid min-w-0 items-start gap-2.5", voicePanel && "min-[380px]:grid-cols-2 max-xl:has-[[aria-expanded=true]]:grid-cols-1")}>
             {voicePanel ? (
               <div className="min-w-0">{voicePanel}</div>
             ) : null}
-            <div className="flex min-w-0 flex-col rounded-2xl border border-[var(--line-strong)] bg-slate-950 text-white shadow-sm dark:bg-[var(--panel-strong)] dark:text-[var(--foreground)]">
+            <div className="flex min-w-0 flex-col rounded-lg border border-input bg-card text-foreground">
               <button
                 type="button"
                 onClick={() => setSuggestionsOpen((open) => !open)}
-                className={cn("flex items-center justify-between gap-2 text-left", compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4")}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left hover:bg-muted"
                 aria-expanded={suggestionsOpen}
                 aria-controls={suggestionsContentId}
                 aria-label={toggleSuggestionsLabel}
                 title={toggleSuggestionsLabel}
               >
-                <span className="flex items-center gap-2 text-sm font-semibold text-slate-200 dark:text-[var(--foreground)]">
-                  <Sparkles className="h-4 w-4 text-amber-300" />
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Sparkles className="h-4 w-4 text-[var(--accent-strong)]" />
                   AI 建議
                 </span>
                 <ChevronDown
                   className={cn(
-                    "h-4 w-4 text-slate-400 transition-transform duration-200",
+                    "h-4 w-4 text-muted-foreground motion-safe:transition-transform",
                     suggestionsOpen && "rotate-180"
                   )}
                 />
@@ -280,21 +274,18 @@ export function FriendlyAiCrudShell({
                           )}
                         >
                           <div className="text-sm font-semibold">{item.title}</div>
-                          <div className="mt-1 text-sm leading-6 text-slate-300 dark:text-[var(--muted-foreground)]">{item.body}</div>
+                          <div className="mt-1 text-sm leading-6 text-muted-foreground">{item.body}</div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm leading-6 text-slate-300 dark:border-[var(--line-soft)] dark:bg-[var(--panel-soft)] dark:text-[var(--muted-foreground)]">
+                    <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
                       資料一進來，這裡就會開始提示異常、重複與下一步整理方向。
                     </div>
                   )}
                 </div>
               ) : null}
             </div>
-            {extraPanel ? (
-              <div className="flex items-start xl:justify-end">{extraPanel}</div>
-            ) : null}
           </div>
         </div>
       </div>

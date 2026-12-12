@@ -13,7 +13,9 @@ import { StatCard } from "@/components/ui/stat-card";
 import { DataCard } from "@/components/ui/data-card";
 import { FullPageLoading } from "@/components/ui/loading-spinner";
 import { StatusDot } from "@/components/ui/status-badge";
-import { PageTitle } from "@/components/ui/section-header";
+import { OverviewBanner, OverviewHeader, ShortcutList, type Shortcut } from "./HomeOverview";
+import styles from "./HomeOverview.module.css";
+import { ChartNoAxesColumn, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FaviconImage } from "@/components/ui/favicon-image";
 import { NotificationPermissionBanner } from "@/components/notifications/NotificationPermissionBanner";
@@ -185,21 +187,18 @@ export default function EnhancedDashboard({ onNavigate, title = "鋒兄首頁" }
     }
   };
 
-  if (dashboardSetupRequired) {
-    return (
-      <div className="space-y-6 lg:space-y-8">
-        <PageTitle title={title} />
-        <AppwriteSetupEmptyState onNavigate={() => onNavigate("settings")} />
-      </div>
-    );
-  }
+  if (dashboardSetupRequired) return <AppwriteSetupEmptyState onNavigate={onNavigate} />;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <DashboardViewToggle activeView={activeView} onChange={setActiveView} />
-      {activeView === "full" ? (
+    <div className={showFullPane ? "space-y-6" : styles.overview}>
+      <OverviewHeader title={title}>
+        <div role="group" aria-label="儀表顯示方式" className={styles.filters}>
+          <button type="button" onClick={() => setActiveView("summary")} aria-pressed={!showFullPane}>精簡</button>
+          <button type="button" onClick={() => setActiveView("full")} aria-pressed={showFullPane}>完整儀表</button>
+        </div>
+      </OverviewHeader>
+      {showFullPane ? (
         <DashboardFullView
-          title={title}
           stats={stats}
           traffic={traffic}
           financeAlerts={financeAlerts}
@@ -220,8 +219,7 @@ export default function EnhancedDashboard({ onNavigate, title = "鋒兄首頁" }
           dismissBanner={dismissBanner}
         />
       ) : (
-        <div className="space-y-6 lg:space-y-8">
-          <PageTitle title={title} description="先處理今天需要注意的事，再前往常用模組。" />
+        <>
           <FinanceAlertsNoticeCard
             alerts={financeAlerts}
             dismissed={financeAlertsDismissed}
@@ -237,51 +235,13 @@ export default function EnhancedDashboard({ onNavigate, title = "鋒兄首頁" }
             stats={stats}
             onShowFullDashboard={() => setActiveView("full")}
           />
-        </div>
+        </>
       )}
     </div>
   );
 }
 
-function DashboardViewToggle({
-  activeView,
-  onChange,
-}: {
-  activeView: "summary" | "full";
-  onChange: (view: "summary" | "full") => void;
-}) {
-  return (
-    <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--line-soft)] bg-[color:var(--panel-soft)] p-1">
-      <button
-        type="button"
-        onClick={() => onChange("summary")}
-        aria-pressed={activeView === "summary"}
-        className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
-          activeView === "summary"
-            ? "bg-[color:var(--panel-strong)] text-[var(--foreground)] shadow-sm"
-            : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-        }`}
-      >
-        精簡
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("full")}
-        aria-pressed={activeView === "full"}
-        className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
-          activeView === "full"
-            ? "bg-[color:var(--panel-strong)] text-[var(--foreground)] shadow-sm"
-            : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-        }`}
-      >
-        完整儀表
-      </button>
-    </div>
-  );
-}
-
 function DashboardFullView(props: {
-  title: string;
   stats: ReturnType<typeof useDashboardStats>["stats"];
   traffic: ReturnType<typeof useMediaTraffic>;
   financeAlerts: FinanceAlertNotice[];
@@ -302,7 +262,6 @@ function DashboardFullView(props: {
   dismissBanner: () => void;
 }) {
   const {
-    title,
     stats,
     traffic,
     financeAlerts,
@@ -373,8 +332,6 @@ function DashboardFullView(props: {
         onRequestPermission={() => void handleRequestPermission()}
         onDismiss={dismissBanner}
       />
-
-      <PageTitle title={title} description="鋒兄管理資訊系統 - 數據匯總與分析" />
 
       {loading ? <FullPageLoading text="載入管理統計中…" /> : dashboardError ? (
         <StatsError message={dashboardError} onRetry={onRetry} />
@@ -522,6 +479,17 @@ function DashboardManagementStats({ stats, onNavigate }: {
   );
 }
 
+const quickActions: Shortcut[] = [
+  { label: "訂閱管理", description: "扣款日與訂閱費用", moduleId: "subscription", icon: CreditCard, color: "jade" },
+  { label: "試用／首購", description: "帳號狀態與到期日", moduleId: "trial-purchase", icon: BadgePercent, color: "gold" },
+  { label: "軟體重灌", description: "軟體授權與序號", moduleId: "reinstall", icon: Laptop, color: "sky" },
+  { label: "額度管理", description: "剩餘額度與期限", moduleId: "quota", icon: Gauge, color: "plum" },
+  { label: "食品庫存", description: "庫存量與保存期限", moduleId: "food", icon: Package, color: "gold" },
+  { label: "購物清單", description: "購買項目與預定日期", moduleId: "shopping-list", icon: ShoppingCart, color: "rose" },
+  { label: "例行事項", description: "最近執行日期", moduleId: "routine", icon: CalendarClock, color: "jade" },
+  { label: "銀行帳戶", description: "存款與票證餘額", moduleId: "bank-stats", icon: Building2, color: "sky" },
+];
+
 function HomeTaskBoard({
   onNavigate,
   stats,
@@ -542,74 +510,30 @@ function HomeTaskBoard({
   if (error) attentionStatus = "暫時無法確認待辦項目。";
   if (loading) attentionStatus = "正在確認到期與扣款項目…";
 
-  const quickActions = [
-    { label: "鋒兄訂閱", description: "管理扣款與到期日", moduleId: "subscription", icon: <CreditCard size={18} /> },
-    { label: "鋒兄試用／首購", description: "依服務展開帳號、狀態與 CSV", moduleId: "trial-purchase", icon: <BadgePercent size={18} /> },
-    { label: "鋒兄重灌", description: "Win／Mac 軟體、序號、訂閱與 CSV", moduleId: "reinstall", icon: <Laptop size={18} /> },
-    { label: "鋒兄額度", description: "剩餘額度、比例與到期日", moduleId: "quota", icon: <Gauge size={18} /> },
-    { label: "鋒兄食品", description: "查看庫存與保存期限", moduleId: "food", icon: <Package size={18} /> },
-    { label: "鋒兄購物清單", description: "想買清單與預定購買日", moduleId: "shopping-list", icon: <ShoppingCart size={18} /> },
-    { label: "鋒兄例行", description: "記錄最近執行日期", moduleId: "routine", icon: <CalendarClock size={18} /> },
-    { label: "鋒兄銀行", description: "查看餘額與帳戶總覽", moduleId: "bank-stats", icon: <Building2 size={18} /> },
-  ];
-
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,.85fr)_minmax(0,1.65fr)]">
-      <DataCard className="home-attention p-5 md:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--foreground)]">今日待處理</h2>
-            <p role="status" className="mt-1 text-sm text-[var(--muted-foreground)]">
-              {attentionStatus}
-            </p>
-          </div>
-          {error && !loading ? (
-            <Button variant="outline" onClick={onRetry} className="min-h-11 shrink-0">重新載入待辦</Button>
-          ) : (
-            <Button variant="outline" onClick={onShowFullDashboard} className="min-h-11 shrink-0">查看完整儀表</Button>
-          )}
-        </div>
-        {!loading && !error && totalAttention > 0 && (
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {attentionItems.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => onNavigate(item.moduleId)}
-                className="flex min-h-16 items-center justify-between rounded-xl border border-[var(--line-soft)] bg-[color:var(--panel-soft)] px-4 text-left transition-impeccable hover:bg-[color:var(--panel-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-              >
-                <span className="text-sm text-[var(--muted-foreground)]">{item.label}</span>
-                <span className="text-xl font-semibold tabular-nums text-[var(--foreground)]">{item.value}</span>
-              </button>
-            ))}
-          </div>
+    <>
+      <OverviewBanner>
+        <h2>今日待處理</h2>
+        <p role="status">{attentionStatus}</p>
+        {error && !loading ? (
+          <Button type="button" onClick={onRetry}><RefreshCw aria-hidden />重新載入待辦</Button>
+        ) : (
+          <Button type="button" onClick={onShowFullDashboard}><ChartNoAxesColumn aria-hidden />查看完整儀表</Button>
         )}
-      </DataCard>
-
-      <section aria-labelledby="home-quick-actions-title">
-        <h2 id="home-quick-actions-title" className="font-display text-2xl font-semibold text-[var(--foreground)]">
-          常用功能
-        </h2>
-        <div className="mt-3 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
-          {quickActions.map((action) => (
-            <button
-              key={action.moduleId}
-              type="button"
-              onClick={() => onNavigate(action.moduleId)}
-              className="group flex min-h-20 min-w-0 items-center gap-3 bg-card px-4 text-left transition-impeccable hover:bg-[color:var(--panel-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                {action.icon}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-[var(--foreground)]">{action.label}</span>
-                <span className="mt-0.5 block text-xs text-[var(--muted-foreground)]">{action.description}</span>
-              </span>
+      </OverviewBanner>
+      {!loading && !error && totalAttention > 0 && (
+        <div className={styles.attention}>
+          {attentionItems.map((item) => (
+            <button key={item.label} type="button" onClick={() => onNavigate(item.moduleId)}>
+              {item.label}
+              <strong>{item.value}</strong>
+              <ChevronRight size={16} aria-hidden />
             </button>
           ))}
         </div>
-      </section>
-    </div>
+      )}
+      <ShortcutList title="常用功能" items={quickActions} onNavigate={onNavigate} />
+    </>
   );
 }
 

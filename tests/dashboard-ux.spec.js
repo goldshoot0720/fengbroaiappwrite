@@ -43,6 +43,27 @@ test("news title search opens blank and keeps past searches available separately
   await expect.poll(() => queries).toEqual(["Qwen", "Qwen"]);
 });
 
+test("top navigation keeps the selected module and its title icon visible across widths", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/");
+  const groups = page.getByRole("navigation", { name: "主要導覽" });
+  const tabs = page.getByRole("navigation", { name: "子導覽" });
+  await groups.getByRole("button", { name: "鋒兄管理" }).click();
+  const title = page.getByRole("heading", { level: 1, name: "鋒兄訂閱" });
+  await expect(title.locator("svg")).toBeVisible();
+  const header = await groups.boundingBox();
+  const heading = await title.boundingBox();
+  expect(header.y + header.height).toBeLessThan(heading.y);
+  await tabs.getByRole("button", { name: "例行", exact: true }).click();
+  const current = tabs.locator('[aria-current="page"]');
+  await expect(current).toHaveText("例行");
+  for (const width of [768, 390, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect(current).toBeInViewport({ ratio: 0.98 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
 test("module search supports keyboard selection, empty results and focus restoration", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");

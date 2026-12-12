@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, CalendarDays, Download, Upload, History, LayoutGrid, Rows3, X, Trash2, AlertTriangle, RefreshCw, Pencil, ExternalLink, CheckCheck, ListChecks, ChevronDown, SlidersHorizontal, BookOpenCheck, FileImage } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -739,7 +740,7 @@ export default function RoutineManagement() {
     <div className={styles.workspace}>
       <header className={styles.cover}>
         <div className={styles.coverIntro}>
-          <h1>鋒兄例行</h1>
+          <ModuleTitle>鋒兄例行</ModuleTitle>
           <div className={styles.dateline}><CalendarDays size={16} aria-hidden="true" />{today.toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric", weekday: "long" })}</div>
           <div className={styles.byline}>
             <span>{getCurrentAccountLabel()}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Pencil, Play, Plus, RefreshCw, RotateCcw, Search, Smartphone, Star, Trash2, Upload, Wrench } from "lucide-react";
 import type { FinanceMarketSession } from "@/lib/financeMarketSession";
@@ -5176,7 +5177,7 @@ export default function ToolsManagement({
   return (
     <section className="space-y-4 sm:space-y-6">
       <div className="workspace-heading flex flex-wrap items-end justify-between gap-4">
-        <h1>{subTool ? "鋒兄子工具" : "鋒兄工具"}</h1>
+        <ModuleTitle>{subTool ? "鋒兄子工具" : "鋒兄工具"}</ModuleTitle>
         <label className="flex max-w-full items-center gap-2 text-sm text-muted-foreground">
           切換工具
           <select

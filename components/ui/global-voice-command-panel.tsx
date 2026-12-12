@@ -684,6 +684,8 @@ export function GlobalVoiceCommandPanel({
   const [feedback, setFeedback] = useState(HELP_HINT);
   const [pendingCommand, setPendingCommand] = useState<PendingCommand | null>(null);
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const [showTips, setShowTips] = useState(false);
 
   const flatMenuItems = useMemo(() => {
@@ -875,8 +877,37 @@ export function GlobalVoiceCommandPanel({
     },
   });
 
+  const closePanel = useCallback(() => {
+    if (isListening) stop();
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }, [isListening, stop]);
+
+  useEffect(() => {
+    if (!open || !docked) return;
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) {
+        if (isListening) stop();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [open, docked, isListening, stop]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape" && open) {
+        event.preventDefault();
+        if (isListening) stop();
+        else closePanel();
+        return;
+      }
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       const isTyping =
@@ -889,29 +920,17 @@ export function GlobalVoiceCommandPanel({
       // Ctrl+Shift+V：開啟並開始聽
       if (event.ctrlKey && event.shiftKey && (event.key === "V" || event.key === "v")) {
         event.preventDefault();
+        trigger.current?.focus({ preventScroll: true });
         setOpen(true);
         if (!isListening && getVoicePreferences().autoStartGlobal) start();
         else if (!isListening) setFeedback(HELP_HINT);
         return;
       }
-
-      // Escape：錄音中則停止；否則關閉面板
-      if (event.key === "Escape") {
-        if (isListening) {
-          event.preventDefault();
-          stop();
-          return;
-        }
-        if (open) {
-          event.preventDefault();
-          setOpen(false);
-        }
-      }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isListening, open, start, stop]);
+  }, [closePanel, isListening, open, start, stop]);
 
   const confirmCommand = useCallback((command?: PendingCommand | null) => {
     const active = command ?? pendingCommand;
@@ -1057,16 +1076,46 @@ export function GlobalVoiceCommandPanel({
   // Keep the panel and trigger interactive within the caller's layout.
   return (
     <div
+      ref={container}
       className={
         docked
-          ? "pointer-events-auto relative z-[var(--z-voice)] flex w-full max-w-[min(560px,calc(100vw-1.5rem))] flex-col items-end gap-2"
-          : "pointer-events-auto fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-[var(--z-voice)] flex max-w-[min(560px,calc(100vw-1.5rem))] flex-col items-end gap-2 md:bottom-6 md:right-6"
+          ? "flex flex-col items-end"
+          : "pointer-events-auto fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-[var(--z-voice)] flex max-w-[min(560px,calc(100%-1.5rem))] flex-col-reverse items-end gap-2 md:bottom-6 md:right-6"
       }
     >
+      <Button
+        type="button"
+        ref={trigger}
+        variant={isListening ? "destructive" : docked ? "ghost" : "outline"}
+        aria-label={isListening ? "停止聆聽" : open ? "收起語音指令" : "語音指令"}
+        aria-keyshortcuts="Control+Shift+V"
+        title="語音指令（Ctrl+Shift+V）"
+        aria-expanded={open}
+        aria-controls="global-voice-command-panel"
+        onClick={() => {
+          if (isListening) {
+            stop();
+            return;
+          }
+          if (open) {
+            setOpen(false);
+            return;
+          }
+          setOpen(true);
+          setFeedback(HELP_HINT);
+          if (getVoicePreferences().autoStartGlobal) start();
+        }}
+        className={docked ? "workspace-voice size-11 p-0" : "min-h-10 rounded-lg px-3"}
+      >
+        <Mic aria-hidden className={isListening ? "voice-listen-pulse animate-pulse" : ""} />
+        {!docked && (isListening ? `聆聽中 ${formatRecordingClock(elapsedMs)}` : open ? "收起語音指令" : "語音指令")}
+      </Button>
       {open && (
         <div
           id="global-voice-command-panel"
-          className="w-full rounded-[18px] border border-[var(--line-strong)] bg-[var(--card)] p-4 shadow-[var(--shadow-dock)]"
+          role="region"
+          aria-label="語音指令"
+          className={`${docked ? "workspace-voice-panel" : "w-full"} rounded-2xl border border-border bg-card p-4 text-foreground shadow-[var(--shadow-strong)]`}
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -1075,14 +1124,14 @@ export function GlobalVoiceCommandPanel({
                   <Compass className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-950 dark:text-gray-100">語音 CRUD 管理</h3>
+                  <h3 className="text-sm font-semibold text-gray-950 dark:text-gray-100">語音指令</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">目前：{currentModuleName}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">說完自動結束</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Ctrl+Shift+V</p>
                 </div>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800" aria-label="關閉語音面板">
+            <button type="button" onClick={closePanel} className="grid size-11 shrink-0 place-items-center rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800" aria-label="關閉語音面板">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -1229,30 +1278,7 @@ export function GlobalVoiceCommandPanel({
         </div>
       )}
 
-      <Button
-        type="button"
-        variant={isListening ? "destructive" : "outline"}
-        title="語音 CRUD 管理（Ctrl+Shift+V）"
-        aria-expanded={open}
-        aria-controls="global-voice-command-panel"
-        onClick={() => {
-          if (isListening) {
-            stop();
-            return;
-          }
-          if (open) {
-            setOpen(false);
-            return;
-          }
-          setOpen(true);
-          setFeedback(HELP_HINT);
-          if (getVoicePreferences().autoStartGlobal) start();
-        }}
-        className="min-h-10 rounded-lg px-3"
-      >
-        <Mic className={`mr-2 h-5 w-5 ${isListening ? "animate-pulse" : ""}`} />
-        {isListening ? `聆聽中 ${formatRecordingClock(elapsedMs)}` : open ? "收起語音管理" : "語音 CRUD 管理"}
-      </Button>
+
     </div>
   );
 }

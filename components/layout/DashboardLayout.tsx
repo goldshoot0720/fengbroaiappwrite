@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   ChevronRight,
-  Command,
+  ChevronLeft,
   LayoutGrid,
-  Menu,
   Search,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ActiveModule } from "@/components/ui/module-title";
 import ModulePicker from "./ModulePicker";
 import { BirthdayEasterEgg } from "@/components/ui/birthday-easter-egg";
 import {
@@ -18,7 +17,6 @@ import {
   ThemeToggleCompact,
 } from "@/components/ui/theme-toggle";
 import EnhancedScrollNavigation from "@/components/ui/enhanced-scroll-navigation";
-import { cn } from "@/lib/utils";
 import { getLastSubmenu, rememberLastSubmenu } from "@/lib/menuSubmenuHistory";
 import { ABOUT_SUBPAGES } from "@/lib/aboutSubpages";
 import { MenuItem } from "@/types";
@@ -92,8 +90,22 @@ export default function DashboardLayout({
   menuItems,
 }: DashboardLayoutProps) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [searchShortcut, setSearchShortcut] = useState("Ctrl K");
+  const aboutPage = ABOUT_SUBPAGES.find((page) => page.id === currentModule);
+  const activeId = aboutPage ? "about" : currentModule;
+  const group = findActiveParent(menuItems, activeId);
+  const activeItem = findMenuItem(menuItems, activeId);
+  const activeLabel = aboutPage?.title ?? activeItem?.label ?? "控制台";
+  const isHome = currentModule === "home" || currentModule === "dashboard";
 
   useEffect(() => {
+    document.title = isHome ? "鋒兄AI Appwrite" : `${activeLabel} · 鋒兄AI Appwrite`;
+    // Track every entry point, including home shortcuts and in-module links.
+    if (group) rememberLastSubmenu(group.id, activeId);
+  }, [activeId, activeLabel, group, isHome]);
+
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setSearchShortcut("⌘ K");
     const handleShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey) return;
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
@@ -107,150 +119,207 @@ export default function DashboardLayout({
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
-  const activeItem = useMemo(
-    () => findMenuItem(menuItems, currentModule),
-    [currentModule, menuItems]
-  );
-  const activeLabel = useMemo(
-    () => formatActiveModuleLabel(activeItem, ABOUT_SUBPAGES.find((item) => item.id === currentModule)?.title ?? "控制台"),
-    [activeItem, currentModule]
-  );
-
-  useEffect(() => {
-    document.title = activeLabel === "首頁" ? "鋒兄AI Appwrite" : `${activeLabel} · 鋒兄AI Appwrite`;
-  }, [activeLabel]);
-
-  const primaryTabs = useMemo(() => {
-    return MOBILE_PRIMARY_TAB_IDS.map((id) => {
-      const item = findMenuItem(menuItems, id);
-      return item
-        ? { id, item, shortLabel: shortModuleLabel(item.label) }
-        : null;
-    }).filter(Boolean) as Array<{
-      id: string;
-      item: MenuItem;
-      shortLabel: string;
-    }>;
-  }, [menuItems]);
-
-  const isPrimaryTabActive = MOBILE_PRIMARY_TAB_IDS.includes(
-    currentModule as (typeof MOBILE_PRIMARY_TAB_IDS)[number]
-  );
+  function selectGroup(item: MenuItem) {
+    if (item.id === group?.id && !aboutPage) return;
+    const last = getLastSubmenu(item.id);
+    const target = item.children?.find((child) => child.id === last) ?? item.children?.[0] ?? item;
+    onModuleChange(target.id);
+  }
 
   const openPicker = () => setIsPickerOpen(true);
-  const closePicker = () => setIsPickerOpen(false);
-
-  // 點進某個子選單時，順便記住它是哪個分類（鋒兄管理／鋒兄工具／…）最後用的一個，
-  // 好讓下次點回該分類時直接回到這裡，而不是永遠跳去分類裡的第一項。
-  const navigateWithSubmenuHistory = useCallback(
-    (moduleId: string) => {
-      const parent = findActiveParent(menuItems, moduleId);
-      if (parent) rememberLastSubmenu(parent.id, moduleId);
-      onModuleChange(moduleId);
-    },
-    [menuItems, onModuleChange]
-  );
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      <div className="relative z-10 flex min-h-screen">
-        {/* Tablet left icon rail (768–1023px) */}
-        <TabletRailNav
-          currentModule={currentModule}
-          menuItems={menuItems}
-          onModuleChange={navigateWithSubmenuHistory}
-          onMoreClick={openPicker}
-          isMenuOpen={isPickerOpen}
-        />
-
-        <div className="flex min-w-0 flex-1 flex-col md:pl-[4.75rem] lg:pl-[var(--module-rail-width)]">
-          {/* Desktop module rail and toolbar */}
-          <DesktopTopNav
-            onOpenPicker={openPicker}
-            isPickerOpen={isPickerOpen}
-            activeLabel={activeLabel}
-            currentModule={currentModule}
-            menuItems={menuItems}
-            onModuleChange={navigateWithSubmenuHistory}
-          />
-
-          {/* Tablet slim top bar (768–1023px) */}
-          <TabletTopBar
-            activeLabel={activeLabel}
-            currentModule={currentModule}
-            menuItems={menuItems}
-            onModuleChange={navigateWithSubmenuHistory}
-          />
-
-          {/* Mobile header bar */}
-          <MobileHeader
-            activeLabel={activeLabel}
-            isPickerOpen={isPickerOpen}
-            onOpenPicker={openPicker}
-          />
-
-          {isPickerOpen && (
-            <ModulePicker
-              menuItems={menuItems}
-              currentModule={currentModule}
-              onClose={closePicker}
-              onNavigate={(id) => {
-                closePicker();
-                navigateWithSubmenuHistory(id);
-              }}
-            />
-          )}
-
-          {/* Main content */}
-          <main id="workspace-main" data-module={currentModule} className="min-w-0 flex-1 px-3 pb-[calc(7.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 md:px-6 md:pb-10 md:pt-6 xl:px-8 xl:pb-12 xl:pt-8">
-            <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-3 md:gap-5 xl:gap-6">
-              {(currentModule === "home" || currentModule === "dashboard") ? <SleepWarningBanner /> : null}
-              {(currentModule === "home" || currentModule === "dashboard") && (
-                <div className="relative overflow-hidden rounded-2xl md:rounded-[20px]">
-                  <BirthdayEasterEgg inline />
-                </div>
-              )}
-              <div className="workspace-content min-w-0">
-                {currentModule !== "subscription" ? (
-                  <div className="mb-3 flex justify-end">
-                    <GlobalVoiceCommandPanel
-                      currentModule={currentModule}
-                      menuItems={menuItems}
-                      onNavigate={onModuleChange}
-                      docked
-                    />
-                  </div>
-                ) : null}
-                {children}
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header id="desktop-top-nav" className="workspace-nav sticky top-0 z-[var(--z-sticky)]">
+        <div className="workspace-bar">
+          <button type="button" aria-label="首頁" className="workspace-brand" onClick={() => onModuleChange("home")}>
+            <svg viewBox="0 0 40 36" width="38" height="34" fill="currentColor" aria-hidden>
+              <circle cx="30" cy="7" r="5" />
+              <path d="M0 30 16 4l5 8-11 18H0Zm15 0 10-16 10 16H15Z" />
+            </svg>
+            <span>Feng Bro AI</span>
+          </button>
+          <nav aria-label="主要導覽" className="hidden items-center gap-1 md:flex">
+            {menuItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={group?.id === item.id ? "true" : undefined}
+                className="workspace-group"
+                onClick={() => selectGroup(item)}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="workspace-tools">
+            <button
+              type="button"
+              onClick={openPicker}
+              aria-label="搜尋模組"
+              aria-expanded={isPickerOpen}
+              aria-haspopup="dialog"
+              aria-controls="module-picker"
+              aria-keyshortcuts="Control+K Meta+K"
+              title="搜尋模組（Ctrl K 或 ⌘ K）"
+              className="workspace-search"
+            >
+              <Search size={18} aria-hidden />
+              <span className="hidden lg:inline">搜尋模組</span>
+              <kbd className="hidden xl:inline-flex" aria-hidden>{searchShortcut}</kbd>
+            </button>
+            {currentModule !== "subscription" && (
+              <div className="size-11">
+                <GlobalVoiceCommandPanel currentModule={currentModule} menuItems={menuItems} onNavigate={onModuleChange} docked />
               </div>
+            )}
+            <div role="group" aria-label="顯示設定" className="workspace-display">
+              <ThemeToggleCompact />
+              <div className="hidden md:block"><DensityToggleCompact /></div>
             </div>
-          </main>
-
-          {/* Mobile bottom nav (phone only) */}
-          <MobileBottomNav
-            currentModule={currentModule}
-            isMenuOpen={isPickerOpen}
-            isPrimaryTabActive={isPrimaryTabActive}
-            onMoreClick={openPicker}
-            onTabClick={navigateWithSubmenuHistory}
-            tabs={primaryTabs}
-          />
+          </div>
         </div>
-      </div>
+        {group?.children && group.children.length > 1 && (
+          <ModuleTabs key={group.id} items={group.children} activeId={activeId} onNavigate={onModuleChange} />
+        )}
+      </header>
 
-      <div>
-        <DeferredMediaQueues />
-        <div className="pointer-events-none fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-2 z-[var(--z-voice)] flex flex-col items-end gap-2 md:bottom-5 md:right-3">
-          <EnhancedScrollNavigation showThreshold={200} showProgress quickNavItems={[]} docked />
-        </div>
+      {isPickerOpen && (
+        <ModulePicker
+          menuItems={menuItems}
+          currentModule={activeId}
+          onClose={() => setIsPickerOpen(false)}
+          onNavigate={(id) => {
+            setIsPickerOpen(false);
+            onModuleChange(id);
+          }}
+        />
+      )}
+
+      <main id="workspace-main" data-module={currentModule} className="workspace-main">
+        {isHome && (
+          <>
+            <SleepWarningBanner />
+            <div className="relative overflow-hidden rounded-2xl empty:hidden">
+              <BirthdayEasterEgg inline />
+            </div>
+          </>
+        )}
+        <ActiveModule value={activeItem}>
+          <div className="workspace-content min-w-0">{children}</div>
+        </ActiveModule>
+      </main>
+
+      <nav aria-label="手機快捷選單" className="workspace-dock md:hidden">
+        {MOBILE_PRIMARY_TAB_IDS.map((id) => {
+          const item = findMenuItem(menuItems, id);
+          return item && (
+            <button key={id} type="button" onClick={() => onModuleChange(id)} aria-current={activeId === id ? "page" : undefined}>
+              {item.icon}
+              {item.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={openPicker}
+          aria-expanded={isPickerOpen}
+          aria-haspopup="dialog"
+          aria-controls="module-picker"
+          aria-label="更多模組"
+          data-active={isPickerOpen || !MOBILE_PRIMARY_TAB_IDS.some((id) => id === activeId)}
+        >
+          <LayoutGrid size={18} aria-hidden />
+          更多
+        </button>
+      </nav>
+
+      <DeferredMediaQueues />
+      <div className="pointer-events-none fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-2 z-[var(--z-voice)] flex flex-col items-end gap-2 md:bottom-5 md:right-3">
+        <EnhancedScrollNavigation showThreshold={200} showProgress quickNavItems={[]} docked />
       </div>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────
-// Desktop module rail and workspace toolbar
-// ─────────────────────────────────────────────
+/** The same horizontal list serves mouse, keyboard and touch at every width. */
+function ModuleTabs({ items, activeId, onNavigate }: {
+  items: MenuItem[];
+  activeId: string;
+  onNavigate: (id: string) => void;
+}) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+
+  useLayoutEffect(() => {
+    const list = viewport.current!;
+    function measure() {
+      const start = list.scrollLeft <= 1;
+      const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+      setEdges((prev) => prev.start === start && prev.end === end ? prev : { start, end });
+    }
+    function revealSelection() {
+      // Move only the tab strip, never the page underneath the sticky header.
+      const current = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (current) {
+        const tab = current.getBoundingClientRect();
+        const frame = list.getBoundingClientRect();
+        if (tab.left < frame.left || tab.right > frame.right) {
+          list.scrollLeft += tab.left - frame.left - (frame.width - tab.width) / 2;
+        }
+      }
+      measure();
+    }
+    const resize = new ResizeObserver(revealSelection);
+    resize.observe(list);
+    resize.observe(list.firstElementChild!);
+    list.addEventListener("scroll", measure, { passive: true });
+    revealSelection();
+    return () => {
+      resize.disconnect();
+      list.removeEventListener("scroll", measure);
+    };
+  }, [activeId]);
+
+  function scroll(direction: number) {
+    const list = viewport.current!;
+    list.scrollBy({ left: direction * list.clientWidth * 0.75, behavior: "auto" });
+  }
+
+  const overflow = !edges.start || !edges.end;
+  return (
+    <nav aria-label="子導覽" className="workspace-tabs">
+      <div className="workspace-tab-row">
+        {overflow && (
+          <button type="button" disabled={edges.start} aria-label="向左捲動子選單" onClick={() => scroll(-1)}>
+            <ChevronLeft size={18} aria-hidden />
+          </button>
+        )}
+        <div className="workspace-tab-scroll no-scrollbar" ref={viewport}>
+          <div className="flex w-max">
+            {items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={activeId === item.id ? "page" : undefined}
+                onClick={() => onNavigate(item.id)}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {overflow && (
+          <button type="button" disabled={edges.end} aria-label="向右捲動子選單" onClick={() => scroll(1)}>
+            <ChevronRight size={18} aria-hidden />
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 function DeferredMediaQueues() {
   const [ready, setReady] = useState(false);
@@ -283,543 +352,6 @@ function DeferredMediaQueues() {
       <VideoQueuePanel />
     </>
   );
-}
-
-/** Shared active-group / sub-nav / top-level click logic for desktop + tablet chrome */
-function useTopNavState(
-  menuItems: MenuItem[],
-  currentModule: string,
-  onModuleChange: (id: string) => void
-) {
-  const activeParent = useMemo(
-    () => findActiveParent(menuItems, ABOUT_SUBPAGES.some((item) => item.id === currentModule) ? "about" : currentModule),
-    [menuItems, currentModule]
-  );
-
-  const activeTopId = useMemo(() => {
-    const rootLeaf = menuItems.find((m) => m.id === currentModule && !m.children?.length);
-    if (rootLeaf) return rootLeaf.id;
-    return activeParent?.id ?? currentModule;
-  }, [menuItems, currentModule, activeParent]);
-
-  const subItems = useMemo(() => {
-    const parent = menuItems.find((m) => m.id === activeTopId);
-    return parent?.children ?? [];
-  }, [menuItems, activeTopId]);
-
-  const handleTopClick = useCallback(
-    (item: MenuItem) => {
-      if (!item.children?.length) {
-        onModuleChange(item.id);
-        return;
-      }
-      const alreadyInGroup =
-        currentModule === item.id ||
-        item.children.some((child) => child.id === currentModule);
-      if (alreadyInGroup) return;
-      // 優先回到這個分類上次用的子選單，沒記錄過（第一次點）才落回第一項。
-      const lastChildId = getLastSubmenu(item.id);
-      const target = item.children.some((child) => child.id === lastChildId)
-        ? (lastChildId as string)
-        : item.children[0].id;
-      onModuleChange(target);
-    },
-    [currentModule, onModuleChange]
-  );
-
-  return { activeTopId, subItems, handleTopClick };
-}
-
-function DesktopTopNav({
-  onOpenPicker,
-  isPickerOpen,
-  activeLabel,
-  currentModule,
-  menuItems,
-  onModuleChange,
-}: {
-  onOpenPicker: () => void;
-  isPickerOpen: boolean;
-  activeLabel: string;
-  currentModule: string;
-  menuItems: MenuItem[];
-  onModuleChange: (id: string) => void;
-}) {
-  const { activeTopId, handleTopClick } = useTopNavState(menuItems, currentModule, onModuleChange);
-  const groupLabel = menuItems.find((item) => item.id === activeTopId)?.label;
-
-  return (
-    <header id="desktop-top-nav" className="sticky top-0 z-[var(--z-sticky)] hidden lg:block">
-      <aside className="console-rail fixed inset-y-0 left-0 flex w-[var(--module-rail-width)] flex-col">
-        <div className="flex min-h-16 items-center border-b border-sidebar-border px-5">
-          <BrandBlock compact title={activeLabel} />
-        </div>
-        <nav aria-label="主要導覽" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
-          {menuItems.map((item) => {
-            const active = activeTopId === item.id;
-            return (
-              <div key={item.id} className="mb-1">
-                <button
-                  type="button"
-                  className="rail-group"
-                  onClick={() => handleTopClick(item)}
-                  aria-current={active ? "true" : undefined}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                  <ChevronRight size={15} className={active ? "ml-auto rotate-90" : "ml-auto"} aria-hidden />
-                </button>
-                {active && item.children?.length ? (
-                  <div role="group" aria-label="子導覽" className="rail-links">
-                    {item.children.map((child) => (
-                      <TopNavTab key={child.id} compact item={child} isActive={currentModule === child.id}
-                        onClick={() => onModuleChange(child.id)} />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </nav>
-      </aside>
-      <div className="console-topbar">
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          {groupLabel && <><span className="shrink-0 text-muted-foreground">{groupLabel}</span><ChevronRight size={14} aria-hidden /></>}
-          <span className="truncate font-semibold">{activeLabel}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <Button variant="outline" onClick={onOpenPicker} aria-expanded={isPickerOpen}
-            aria-haspopup="dialog" aria-controls="module-picker" aria-keyshortcuts="Control+K Meta+K"
-            title="搜尋模組（Ctrl K 或 ⌘ K）">
-            <Search size={16} /> 搜尋模組
-          </Button>
-          <DesignModeCluster />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-// ─────────────────────────────────────────────
-// Tablet chrome (768–1023px): left icon rail + slim top bar
-// ─────────────────────────────────────────────
-
-function TabletRailNav({
-  currentModule,
-  isMenuOpen,
-  menuItems,
-  onModuleChange,
-  onMoreClick,
-}: {
-  currentModule: string;
-  isMenuOpen: boolean;
-  menuItems: MenuItem[];
-  onModuleChange: (id: string) => void;
-  onMoreClick: () => void;
-}) {
-  const { activeTopId, handleTopClick } = useTopNavState(menuItems, currentModule, onModuleChange);
-
-  return (
-    <aside
-      aria-label="模組導覽"
-      className="console-rail fixed top-0 left-0 z-[var(--z-sidebar)] hidden h-screen w-[4.75rem] shrink-0 flex-col border-r border-[var(--line-soft)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] md:flex lg:hidden"
-    >
-      <div className="flex h-14 shrink-0 items-center justify-center border-b border-[var(--line-soft)]">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--console-signal)] text-[var(--console-signal-ink)]">
-          <Command size={14} />
-        </div>
-      </div>
-
-      <nav
-        aria-label="主要導覽"
-        className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overscroll-contain px-2 py-3 [scrollbar-width:thin]"
-      >
-        {menuItems.map((item) => {
-          const isActive = activeTopId === item.id;
-          const { primary } = splitMenuLabel(item);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              title={formatActiveModuleLabel(item, primary)}
-              onClick={() => handleTopClick(item)}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition-impeccable active:scale-[0.97]",
-                isActive
-                  ? "bg-[var(--accent)]/18 text-[var(--accent-strong)]"
-                  : "text-[var(--muted-foreground)] hover:bg-[color:var(--panel-soft)] hover:text-[var(--foreground)]"
-              )}
-            >
-              <span className="flex size-6 items-center justify-center [&_svg]:size-[18px]">
-                {item.icon}
-              </span>
-              <span className="line-clamp-2 w-full text-[11px] font-medium leading-tight">
-                {shortModuleLabel(primary)}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="shrink-0 border-t border-[var(--line-soft)] p-2">
-        <button
-          type="button"
-          onClick={onMoreClick}
-          aria-expanded={isMenuOpen}
-          aria-haspopup="dialog"
-          aria-controls="module-picker"
-          aria-label="全部模組"
-          className={cn(
-            "flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition-impeccable active:scale-[0.97]",
-            isMenuOpen
-              ? "bg-[var(--accent)]/18 text-[var(--accent-strong)]"
-              : "text-[var(--muted-foreground)] hover:bg-[color:var(--panel-soft)] hover:text-[var(--foreground)]"
-          )}
-        >
-          <span className="flex size-6 items-center justify-center">
-            <LayoutGrid size={18} />
-          </span>
-          <span className="text-[11px] font-medium leading-tight">全部</span>
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-function TabletTopBar({
-  activeLabel,
-  currentModule,
-  menuItems,
-  onModuleChange,
-}: {
-  activeLabel: string;
-  currentModule: string;
-  menuItems: MenuItem[];
-  onModuleChange: (id: string) => void;
-}) {
-  const { subItems } = useTopNavState(menuItems, currentModule, onModuleChange);
-
-  return (
-    <header className="top-0 z-[var(--z-sticky)] hidden border-b border-[var(--line-soft)] bg-[var(--card)] pt-[env(safe-area-inset-top)] md:sticky md:block lg:static lg:hidden">
-      <div className="flex h-14 items-center justify-between gap-3 px-4">
-        <h1 className="truncate text-base font-semibold leading-6 tracking-tight text-[var(--foreground)]">
-          {activeLabel}
-        </h1>
-        <DesignModeCluster />
-      </div>
-
-      {subItems.length > 1 ? (
-        <div className="border-t border-[var(--line-soft)] bg-[color:var(--panel-soft)]/55">
-          <nav
-            aria-label="子導覽"
-            className="flex items-center gap-0.5 overflow-x-auto overscroll-x-contain px-3 py-1 [scrollbar-width:thin]"
-          >
-            {subItems.map((child) => {
-              const isActive = currentModule === child.id;
-              return (
-                <TopNavTab
-                  key={child.id}
-                  compact
-                  item={child}
-                  isActive={isActive}
-                  onClick={() => onModuleChange(child.id)}
-                />
-              );
-            })}
-          </nav>
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
-function TopNavTab({
-  compact = false,
-  item,
-  isActive,
-  onClick,
-}: {
-  compact?: boolean;
-  item: MenuItem;
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  const { primary, secondary } = splitMenuLabel(item);
-  const title = formatActiveModuleLabel(item, primary);
-
-  return (
-    <button
-      type="button"
-      title={title}
-      onClick={onClick}
-      aria-current={isActive ? "page" : undefined}
-      className={cn(
-        "nav-item flex shrink-0 items-center whitespace-nowrap rounded-xl text-left transition-impeccable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-        compact ? "min-h-11 gap-1.5 px-2.5" : "min-h-11 gap-1.5 px-2.5 xl:gap-2 xl:px-3",
-        isActive
-          ? "nav-item-active"
-          : "text-[var(--muted-foreground)] hover:bg-[color:var(--panel-soft)] hover:text-[var(--foreground)]"
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "shrink-0 items-center justify-center",
-          compact
-            ? "flex size-4 [&_svg]:size-3.5"
-            : "hidden size-[18px] [&_svg]:size-4 xl:flex",
-          isActive ? "text-[var(--accent-foreground)]" : "opacity-85"
-        )}
-      >
-        {item.icon}
-      </span>
-      <span className="min-w-0">
-        <span
-          className={cn(
-            "block font-medium leading-4",
-            compact ? "text-[13px]" : "text-sm"
-          )}
-        >
-          {primary}
-        </span>
-        {secondary ? (
-          <span
-            className={cn(
-              "block text-[11px] leading-4",
-              isActive
-                ? "text-[var(--accent-foreground)]/80"
-                : "text-[var(--muted-foreground)]/85"
-            )}
-          >
-            {secondary}
-          </span>
-        ) : null}
-      </span>
-    </button>
-  );
-}
-
-function DesignModeCluster() {
-  return (
-    <div role="group" aria-label="顯示設定" className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--line-strong)] bg-card px-1">
-      <ThemeToggleCompact />
-      <DensityToggleCompact />
-    </div>
-  );
-}
-
-function BrandBlock({
-  compact = false,
-  title = "控制台",
-}: {
-  compact?: boolean;
-  title?: string;
-}) {
-  return (
-    <div className={cn("flex min-w-0 items-center gap-2", compact && "shrink-0")}>
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-center bg-[var(--console-signal)] text-[var(--console-signal-ink)]",
-          compact
-            ? "size-8 rounded-lg"
-            : "size-9 rounded-xl"
-        )}
-      >
-        <Command size={compact ? 14 : 16} />
-      </div>
-      <div className={cn("min-w-0", compact && "hidden lg:block")}>
-        <p
-          className={cn(
-            "text-[var(--muted-foreground)]",
-            compact
-              ? "whitespace-nowrap text-base font-semibold leading-none"
-              : "truncate whitespace-nowrap text-sm font-medium"
-          )}
-        >
-          Feng Bro AI
-        </p>
-        {compact ? null : (
-          <h1 className="truncate text-lg font-semibold leading-6 tracking-tight text-[var(--foreground)]">
-            {title}
-          </h1>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────
-// Ambient backdrop
-// ─────────────────────────────────────────────
-
-// ─────────────────────────────────────────────
-// Mobile Header
-// ─────────────────────────────────────────────
-
-function MobileHeader({
-  activeLabel,
-  isPickerOpen,
-  onOpenPicker,
-}: {
-  activeLabel: string;
-  isPickerOpen: boolean;
-  onOpenPicker: () => void;
-}) {
-  return (
-    <header className="console-mobile-head sticky top-0 z-[var(--z-sticky)] border-b border-[var(--line-soft)] bg-[var(--card)] pt-[env(safe-area-inset-top)] md:static md:hidden">
-      <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-3 px-3">
-        <BrandBlock title={activeLabel} />
-        <div className="flex shrink-0 items-center gap-1.5">
-          <ThemeToggleCompact />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onOpenPicker}
-            aria-expanded={isPickerOpen}
-            aria-haspopup="dialog"
-            aria-controls="module-picker"
-            aria-label="開啟選單"
-            className="size-11 rounded-lg border border-[var(--line-strong)] bg-[color:var(--panel-strong)] text-[var(--foreground)] hover:bg-[color:var(--panel-soft)]"
-          >
-            <Menu size={18} />
-          </Button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-// ─────────────────────────────────────────────
-// Mobile Bottom Nav
-// ─────────────────────────────────────────────
-
-function MobileBottomNav({
-  currentModule,
-  isMenuOpen,
-  isPrimaryTabActive,
-  onMoreClick,
-  onTabClick,
-  tabs,
-}: {
-  currentModule: string;
-  isMenuOpen: boolean;
-  isPrimaryTabActive: boolean;
-  onMoreClick: () => void;
-  onTabClick: (moduleId: string) => void;
-  tabs: Array<{ id: string; item: MenuItem; shortLabel: string }>;
-}) {
-  return (
-    <nav
-      aria-label="手機快捷選單"
-      className="fixed inset-x-0 bottom-0 z-[var(--z-dock)] border-t border-[var(--line-soft)] bg-[color:var(--panel-veil)]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
-    >
-      <div className="mx-auto grid h-[3.75rem] max-w-[1680px] grid-cols-4 items-stretch px-1">
-        {tabs.map(({ id, item, shortLabel }) => {
-          const isActive = currentModule === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onTabClick(id)}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-impeccable active:scale-[0.97]",
-                isActive
-                  ? "text-[var(--accent-strong)]"
-                  : "text-[var(--muted-foreground)]"
-              )}
-            >
-              {isActive ? (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-3 top-1 h-0.5 rounded-full bg-[var(--accent-strong)]"
-                />
-              ) : null}
-              <span
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-xl transition-colors",
-                  isActive
-                    ? "bg-[var(--accent)]/20 text-[var(--accent-strong)]"
-                    : "text-[var(--muted-foreground)]"
-                )}
-              >
-                {item.icon}
-              </span>
-              <span className="max-w-full truncate text-xs font-medium leading-4">
-                {shortLabel}
-              </span>
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={onMoreClick}
-          aria-expanded={isMenuOpen}
-          aria-haspopup="dialog"
-          aria-controls="module-picker"
-          aria-label="更多模組"
-          className={cn(
-            "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-impeccable active:scale-[0.97]",
-            !isPrimaryTabActive || isMenuOpen
-              ? "text-[var(--accent-strong)]"
-              : "text-[var(--muted-foreground)]"
-          )}
-        >
-          {!isPrimaryTabActive || isMenuOpen ? (
-            <span
-              aria-hidden
-              className="absolute inset-x-3 top-1 h-0.5 rounded-full bg-[var(--accent-strong)]"
-            />
-          ) : null}
-          <span
-            className={cn(
-              "flex size-8 items-center justify-center rounded-xl transition-colors",
-              !isPrimaryTabActive || isMenuOpen
-                ? "bg-[var(--accent)]/20 text-[var(--accent-strong)]"
-                : "text-[var(--muted-foreground)]"
-            )}
-          >
-            <LayoutGrid size={18} />
-          </span>
-          <span className="max-w-full truncate text-xs font-medium leading-4">
-            更多
-          </span>
-        </button>
-      </div>
-    </nav>
-  );
-}
-
-// ─────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────
-
-function splitMenuLabel(item: MenuItem): { primary: string; secondary?: string } {
-  const lines = item.label
-    .split("\n")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const primary = lines[0] || item.label;
-  const fromLabel = lines.slice(1).join(" ").trim();
-  const secondary = item.subtitle?.trim() || fromLabel || undefined;
-  return { primary, secondary };
-}
-
-function formatActiveModuleLabel(item: MenuItem | undefined, fallback = "控制台") {
-  if (!item?.label) return fallback;
-  const { primary, secondary } = splitMenuLabel(item);
-  return (secondary ? `${primary} ${secondary}` : primary).replace(/\s+/g, " ").trim() || fallback;
-}
-
-function shortModuleLabel(label: string) {
-  return label
-    .replace(/\n/g, " ")
-    .replace(/^鋒兄/, "")
-    .replace(/\s*\([^)]*\)/g, "")
-    .replace(/\s*\（[^）]*\）/g, "")
-    .trim();
 }
 
 function getTaipeiHour() {

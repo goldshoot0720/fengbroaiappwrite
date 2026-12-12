@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { getCurrentAccountLabel } from "@/lib/utils";
 
 interface WorkspaceModuleIntroProps {
@@ -23,9 +24,9 @@ export function WorkspaceModuleIntro({
     <div className="space-y-4">
       <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl lg:text-4xl">
+          <ModuleTitle className="font-display text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl lg:text-4xl">
             {title}
-          </h1>
+          </ModuleTitle>
           {countText ? <p className="text-base leading-7 text-[var(--muted-foreground)]">{countText}</p> : null}
           {accountLabel ? (
             <p className="text-sm font-medium text-[var(--accent-strong)]">

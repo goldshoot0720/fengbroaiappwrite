@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useEffect, useState } from "react";
 import { cn, getCurrentAccountLabel } from "@/lib/utils";
 
@@ -38,9 +39,9 @@ export function SectionHeader({
     >
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="font-display tracking-tight text-foreground">
+          <ModuleTitle className="font-display tracking-tight text-foreground">
             {title}
-          </h1>
+          </ModuleTitle>
           {titleBadge}
         </div>
         {subtitle ? (
@@ -104,9 +105,9 @@ export function PageTitle({
   return (
     <div className={cn("workspace-heading space-y-2", className)}>
       {badge ? <div className="flex flex-wrap items-center gap-3">{badge}</div> : null}
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+      <ModuleTitle className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
         {title}
-      </h1>
+      </ModuleTitle>
       {description ? (
         <p className="max-w-3xl text-base leading-7 text-[var(--muted-foreground)] sm:text-lg">
           {description}

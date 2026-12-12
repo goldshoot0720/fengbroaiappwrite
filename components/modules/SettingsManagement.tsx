@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback, type ChangeEvent } from "react";
-import { Settings, Moon, Sun, Bell, Shield, Database, Palette, Table2, Loader2, Plus, X, CheckCircle2, Key, HardDrive, Trash2, Mail, Send, Mic, Activity, AlertTriangle, Info, Download, Upload } from "lucide-react";
+import { Save, RotateCcw, Settings, Moon, Sun, Bell, Shield, Database, Palette, Table2, Loader2, Plus, X, CheckCircle2, Key, HardDrive, Trash2, Mail, Send, Mic, Activity, AlertTriangle, Info, Download, Upload } from "lucide-react";
 import { Button, DataCard, SectionHeader } from "@/components/ui";
 import { CollapsibleSettingsCard } from "@/components/ui/collapsible-settings-card";
 import { Input } from "@/components/ui/input";
@@ -83,7 +83,7 @@ interface CreateProgress {
   collectionId?: string;
 }
 
-export default function SettingsManagement() {
+export default function SettingsManagement({ setupRequired = false }: { setupRequired?: boolean }) {
   const { theme, setTheme } = useTheme();
   const { preferences: voicePreferences, updatePreferences: updateVoicePreferences } = useVoicePreferences();
   const { preferences: notificationPreferences, updatePreferences: updateNotificationPreferences } = useNotificationPreferences();
@@ -220,8 +220,8 @@ export default function SettingsManagement() {
     setPushConfig({
       publicKey: localStorage.getItem('NEXT_PUBLIC_VAPID_PUBLIC_KEY') || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
     });
-    loadResendSettings();
-  }, [loadResendSettings]);
+    if (!setupRequired) loadResendSettings();
+  }, [loadResendSettings, setupRequired]);
 
   const handleSaveConfig = () => {
     if (typeof window === 'undefined') return;
@@ -673,8 +673,8 @@ RESEND_FROM_EMAIL=${resendConfig.fromEmail}`;
   };
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    if (!setupRequired) fetchStats();
+  }, [setupRequired]);
 
   const handlePatchSchema = async (tableName: string) => {
     if (!confirm(`要為「${tableName}」補上缺少的欄位嗎？這不會刪除現有資料。`)) return;
@@ -1045,103 +1045,51 @@ RESEND_FROM_EMAIL=${resendConfig.fromEmail}`;
         {/* Appwrite 帳號切換 - 第一欄位 */}
         <CollapsibleSettingsCard
           className="md:col-span-2"
+          defaultOpen={setupRequired}
           accent="bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400"
           icon={<Key size={20} />}
           title={<h3 className="font-bold text-lg">Appwrite 帳號切換{appwriteConfig.nickname && <span className="ml-2 text-sm font-normal text-orange-600 dark:text-orange-400">({appwriteConfig.nickname})</span>}</h3>}
-          subtitle="基於使用者輸入資訊，儲存於瀏覽器 localStorage"
+          subtitle="連線資料會儲存在此瀏覽器，請使用信任的裝置。"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">帳號暱稱（選填）</label>
-              <Input
-                type="text"
-                placeholder="例如：鋒兄正式帳號、測試帳號"
-                value={appwriteConfig.nickname}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, nickname: e.target.value})}
-                className="text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">NEXT_PUBLIC_APPWRITE_ENDPOINT</label>
-              <Input 
-                type="text" 
-                placeholder="https://fra.cloud.appwrite.io/v1"
-                value={appwriteConfig.endpoint}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, endpoint: e.target.value})}
-                className="font-mono text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">NEXT_PUBLIC_APPWRITE_PROJECT_ID</label>
-              <Input 
-                type="text" 
-                placeholder="Project ID"
-                value={appwriteConfig.projectId}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, projectId: e.target.value})}
-                className="font-mono text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">APPWRITE_DATABASE_ID</label>
-              <Input 
-                type="text" 
-                placeholder="Database ID"
-                value={appwriteConfig.databaseId}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, databaseId: e.target.value})}
-                className="font-mono text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">APPWRITE_BUCKET_ID</label>
-              <Input 
-                type="text" 
-                placeholder="Bucket ID"
-                value={appwriteConfig.bucketId}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, bucketId: e.target.value})}
-                className="font-mono text-sm"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">APPWRITE_API_KEY</label>
-              <Input 
-                type="password" 
-                placeholder="API Key"
-                value={appwriteConfig.apiKey}
-                onChange={(e) => setAppwriteConfig({...appwriteConfig, apiKey: e.target.value})}
-                className="font-mono text-sm"
-              />
-            </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {([
+              ["nickname", "帳號暱稱（選填）", "例如：家用帳號"],
+              ["endpoint", "API 端點", "https://fra.cloud.appwrite.io/v1"],
+              ["projectId", "專案 ID", "Project ID"],
+              ["databaseId", "資料庫 ID", "Database ID"],
+              ["bucketId", "儲存空間 ID", "Bucket ID"],
+              ["apiKey", "API 金鑰", "API Key"],
+            ] as const).map(([key, label, placeholder]) => (
+              <label key={key} className="grid min-w-0 gap-1.5 text-sm font-medium">
+                {label}
+                <Input
+                  type={key === "apiKey" ? "password" : "text"}
+                  name={key}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={placeholder}
+                  value={appwriteConfig[key]}
+                  onChange={(event) => setAppwriteConfig({ ...appwriteConfig, [key]: event.target.value })}
+                />
+              </label>
+            ))}
           </div>
-          <div className="mt-4 space-y-3">
-            <Button 
-              onClick={handleSaveConfig} 
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white"
-            >
+          <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <Button type="button" onClick={handleSaveConfig} className="w-full sm:w-auto">
               {configSaved ? (
-                <><CheckCircle2 size={16} /> 已儲存，請重新整理網頁</>
+                <><CheckCircle2 aria-hidden /> 已儲存，請重新整理網頁</>
               ) : (
-                <>🔄 儲存 Appwrite 設定</>
+                <><Save aria-hidden /> 儲存 Appwrite 設定</>
               )}
             </Button>
-            <Button 
-              onClick={handleResetToDefault}
-              variant="outline"
-              className="w-full flex items-center justify-center gap-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-            >
-              🔄 重置為預設值（.env）
+            <Button type="button" onClick={handleResetToDefault} variant="outline" className="w-full sm:w-auto">
+              <RotateCcw aria-hidden /> 重置為預設值（.env）
             </Button>
-            <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
-              <p className="text-xs text-blue-700 dark:text-blue-300 flex items-start gap-2">
-                <span className="text-base">💡</span>
-                <span>
-                  <strong>動態切換：</strong>設定儲存後，重新整理網頁即可套用新的 Appwrite 帳號。所有功能（包含檔案上傳）都會使用新設定。
-                </span>
-              </p>
-            </div>
+            <p className="text-sm text-muted-foreground">儲存後會重新載入網頁，所有功能及檔案上傳都會使用新帳號。</p>
           </div>
         </CollapsibleSettingsCard>
 
-        <MenuBackupSettings />
+        <MenuBackupSettings setupRequired={setupRequired} />
 
         {/* 資料庫欄位統計 - 第二欄位 */}
         <CollapsibleSettingsCard
@@ -1150,7 +1098,9 @@ RESEND_FROM_EMAIL=${resendConfig.fromEmail}`;
           title={<h3 className="font-bold text-lg">資料庫欄位統計</h3>}
           subtitle="單一 Table text 上限 15000"
         >
-          {loading ? (
+          {setupRequired ? (
+            <p className="text-sm text-muted-foreground">連接 Appwrite 後即可查看資料表。</p>
+          ) : loading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 size={24} className="animate-spin text-gray-400" />
             </div>

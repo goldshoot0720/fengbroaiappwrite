@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -510,9 +511,9 @@ export default function ReinstallManagement({ onNavigate }: ReinstallManagementP
     <section className="space-y-6" aria-labelledby="reinstall-title">
       <header className="workspace-heading flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
-          <h1 id="reinstall-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <ModuleTitle id="reinstall-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
             鋒兄重灌
-          </h1>
+          </ModuleTitle>
           <p className="mt-3 text-base leading-7 text-muted-foreground">
             整理 Windows 與 Mac 重灌時需要的軟體、網站和授權資訊；付費序號預設保持隱藏，可另設查看密碼。訂閱制軟體可記下週期與費用。可用 CSV 匯出備份或批次匯入。
           </p>

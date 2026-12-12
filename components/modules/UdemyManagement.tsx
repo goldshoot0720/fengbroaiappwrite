@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -481,9 +482,9 @@ export default function UdemyManagement() {
     <section className="space-y-6" aria-labelledby="udemy-title">
       <header className="workspace-heading flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
-          <h1 id="udemy-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <ModuleTitle id="udemy-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
             鋒兄 Udemy
-          </h1>
+          </ModuleTitle>
           <p className="mt-3 text-base leading-7 text-muted-foreground">
             記錄 Udemy 課程、講師、程式語言／框架／技術與觀看進度。可依講師、課程名稱、程式語言、框架、技術名稱或收看狀態分類，一眼看出已觀看堂數與觀看比重。
           </p>

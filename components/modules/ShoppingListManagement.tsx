@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -480,9 +481,9 @@ export default function ShoppingListManagement() {
     <section className="space-y-6" aria-labelledby="shopping-title">
       <header className="workspace-heading flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
-          <h1 id="shopping-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <ModuleTitle id="shopping-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
             鋒兄購物清單
-          </h1>
+          </ModuleTitle>
           <p className="mt-3 text-base leading-7 text-muted-foreground">
             記錄想買的商品、預定購買日、預算、取貨方式與商品圖片。預定購買日前 3 天會開始提醒，到期當天仍會通知。
           </p>

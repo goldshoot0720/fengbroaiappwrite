@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
@@ -492,9 +493,9 @@ export default function TrialPurchaseManagement({ onNavigate }: TrialPurchaseMan
     <section className="space-y-6" aria-labelledby="trial-purchase-title">
       <header className="workspace-heading flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
-          <h1 id="trial-purchase-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <ModuleTitle id="trial-purchase-title" className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
             鋒兄試用／首購
-          </h1>
+          </ModuleTitle>
           <p className="mt-3 text-base leading-7 text-muted-foreground">
             依服務集中追蹤每個帳號的試用、首購與試用／首購／到期日（扣款日）；點擊服務名稱即可展開帳號清單。可用 CSV 匯出備份或批次匯入。
           </p>

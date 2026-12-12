@@ -30,10 +30,11 @@ export function ThemeToggleCompact() {
 
   return (
     <Button
+      type="button"
       variant="ghost"
       size="sm"
       onClick={toggleTheme}
-      className="h-9 w-9 p-0 transition-impeccable hover:bg-muted"
+      className="size-11 p-0 transition-impeccable hover:bg-muted"
       title={`切換主題 (當前: ${theme === "light" ? "淺色" : theme === "dark" ? "暗黑" : "系統"})`}
     >
       {getIcon()}
@@ -48,10 +49,11 @@ export function DensityToggleCompact() {
 
   return (
     <Button
+      type="button"
       variant="ghost"
       size="sm"
       onClick={() => setDensity(isCompact ? "comfortable" : "compact")}
-      className="h-9 w-9 p-0 transition-impeccable hover:bg-muted"
+      className="size-11 p-0 transition-impeccable hover:bg-muted"
       title={
         isCompact
           ? "目前：緊湊密度，點擊切換為舒適"

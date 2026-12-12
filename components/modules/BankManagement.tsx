@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useState, useMemo, useRef } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -1102,9 +1103,9 @@ export default function BankManagement() {
         description="資產總覽、帳戶工作台與異常整理入口都集中在同一頁，先找得到，再快速更新餘額與資訊。"
         intro={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
+            <ModuleTitle className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
               鋒兄銀行（＋電子票證/點數）
-            </h1>
+            </ModuleTitle>
             <span className="text-sm text-[var(--muted-foreground)]">
               所有資產 {formatCurrency(allAssetTotal)} · 銀行 {formatCurrency(taiwanBankAssetTotal)} · 電子票證 {formatCurrency(electronicTicketAssetTotal)} · 點數 {formatPoints(pointsTotal)}
             </span>

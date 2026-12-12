@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hasRequiredAppwriteConfig } from "@/lib/utils";
 import { fetchApi } from "@/hooks/useApi";
 import { API_ENDPOINTS } from "@/lib/constants";
 
@@ -38,6 +39,10 @@ export function useAboutStats() {
     let cancelled = false;
 
     async function load() {
+      if (!hasRequiredAppwriteConfig({ requireApiKey: true })) {
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const [visit, usage] = await Promise.all([
         fetchApi<SiteVisitStats>(API_ENDPOINTS.SITE_VISIT).catch((err) => ({

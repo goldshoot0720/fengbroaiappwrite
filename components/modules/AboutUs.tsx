@@ -61,6 +61,9 @@ const MODULES = [
   { num: 23, name: "鋒兄Tube", category: "子工具", desc: "頻道最新影片與倒台指數" },
   { num: 24, name: "鋒兄金融", category: "子工具", desc: "CNBC / Yahoo 報價與自訂標的 CSV" },
   { num: 25, name: "鋒兄新聞", category: "子工具", desc: "鎖定網站焦點、人口統計與便當等面板" },
+  { num: 26, name: "鋒兄額度", category: "生活", desc: "依帳號追蹤服務剩餘額度、積分與重設時間" },
+  { num: 27, name: "鋒兄 Udemy", category: "知識", desc: "整理 Udemy 課程與學習進度" },
+  { num: 28, name: "鋒兄購物清單", category: "工具", desc: "整理待購清單與預定購買日期" },
 ];
 
 const MODULE_COUNT = MODULES.length;
@@ -437,7 +440,7 @@ function AboutBanner() {
           <p className="text-sm uppercase tracking-[0.3em] text-emerald-300">Fengbro System Docs</p>
           <h2 className="text-2xl font-bold sm:text-3xl">鋒兄系統文件中心</h2>
           <p className="max-w-2xl text-sm text-slate-200 sm:text-base">
-            這裡不是品牌介紹頁，而是專案現況入口。你可以直接看到最近改了什麼、系統怎麼分層、{MODULE_COUNT} 個可導覽葉模組目前各自負責什麼，以及後續實作應該從哪份文件接手。
+            查看近期更新、系統架構和 {MODULE_COUNT} 個模組的用途，也能在這裡找到操作手冊與技術文件。
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -707,7 +710,7 @@ function ModulesOverview() {
     <div className="space-y-6">
       <SectionHeader
         title="功能模組一覽"
-        description={`${MODULE_COUNT} 個葉模組裡，日常 16 項含試用／首購與重灌；工具與子工具走 ToolsManagement 與各自 API。`}
+        description={`共 ${MODULE_COUNT} 個模組。使用頂端搜尋或手機快捷列的「更多」，輸入名稱即可開啟。`}
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

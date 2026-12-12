@@ -29,7 +29,7 @@ type ProgressState = {
   message: string;
 };
 
-export function MenuBackupSettings() {
+export function MenuBackupSettings({ setupRequired = false }: { setupRequired?: boolean }) {
   const csvInputRef = useRef<HTMLInputElement>(null);
   const allInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<MenuBackupMode | null>(null);
@@ -196,7 +196,7 @@ export function MenuBackupSettings() {
   return (
     <CollapsibleSettingsCard
       className="md:col-span-2"
-      defaultOpen
+      defaultOpen={!setupRequired}
       accent="bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400"
       icon={<Archive size={20} />}
       title={<h3 className="font-bold text-lg">選單備份／還原</h3>}
@@ -207,7 +207,7 @@ export function MenuBackupSettings() {
           CSV 備份只含文字資料（不含圖片／影片等檔案）。全部選單會再附上圖片、影片、音樂、播客、文件、筆記的 ZIP。匯入時相同鍵會更新、其餘新增，不會刪除備份裡沒有的紀錄。
         </p>
 
-        <MenuBackupScheduleMonitor />
+        {!setupRequired && <MenuBackupScheduleMonitor />}
 
         {progress && (
           <div className="rounded-lg border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-950">

@@ -91,6 +91,7 @@ test("desktop top menu smoke test", async ({ page }) => {
       await button.click();
       await page.waitForTimeout(450);
       await expect(page.locator("main")).toBeVisible();
+      await expect(page.locator("main h1 .module-title-icon svg").first()).toBeVisible();
     }
   }
 
@@ -138,15 +139,15 @@ test("trial-purchase and reinstall pages are reachable from the management menu"
   if (await addSoftware.isVisible().catch(() => false)) {
     await addSoftware.click();
     await expect(page.getByLabel("服務名稱")).toBeVisible();
-    await expect(page.getByLabel("使用系統")).toBeVisible();
+    await expect(page.getByLabel("使用系統", { exact: true })).toBeVisible();
     await expect(page.getByLabel("授權方式")).toBeVisible();
     await expect(page.getByLabel("訂閱制軟體")).toBeVisible();
     await page.getByLabel("訂閱制軟體").selectOption("yes");
     await expect(page.getByLabel("訂閱週期")).toBeVisible();
     await expect(page.getByLabel("訂閱費用")).toBeVisible();
     await page.getByLabel("授權方式").selectOption("paid_serial");
-    await expect(page.getByLabel("付費序號")).toBeVisible();
-    await expect(page.getByLabel("查看密碼")).toBeVisible();
+    await expect(page.getByLabel("付費序號", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("查看密碼", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "取消" }).click();
   }
 
@@ -159,15 +160,16 @@ test("trial-purchase and reinstall pages are reachable from the management menu"
   const addQuota = page.getByRole("button", { name: /新增紀錄/ });
   if (await addQuota.isVisible().catch(() => false)) {
     await addQuota.click();
+    const serviceType = page.locator("#quota-form").getByLabel("服務類型");
     await expect(page.getByLabel("服務名稱")).toBeVisible();
-    await expect(page.getByLabel("服務類型")).toBeVisible();
+    await expect(serviceType).toBeVisible();
     await expect(page.getByLabel("額度剩餘次數")).toBeVisible();
-    await page.getByLabel("服務類型").selectOption("ai");
+    await serviceType.selectOption("ai");
     await page.getByLabel("服務名稱").fill("ChatGPT");
     await expect(page.getByLabel("剩餘積分")).toBeVisible();
     await expect(page.getByLabel("額度剩餘點數")).toBeHidden();
-    await expect(page.getByLabel("5 小時比例（%）")).toBeVisible();
-    await expect(page.getByLabel("一週到期（月／日）")).toBeVisible();
+    await expect(page.getByLabel("5 小時剩餘比例（%）")).toBeVisible();
+    await expect(page.getByLabel("一週到期（西元年／月／日）")).toBeVisible();
     await page.getByRole("button", { name: "取消" }).click();
   }
 
@@ -175,8 +177,8 @@ test("trial-purchase and reinstall pages are reachable from the management menu"
   await page.waitForTimeout(250);
   await topNav.getByRole("button", { name: /鋒兄關於/ }).click();
   await page.waitForTimeout(700);
-  await expect(page.getByText("進站人次")).toBeVisible();
-  await expect(page.getByText("連續進站天數")).toBeVisible();
+  await expect(page.getByText("進站人次", { exact: true })).toBeVisible();
+  await expect(page.getByText("連續進站天數", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /功能模組/ }).click();
   await expect(page.getByText("鋒兄試用／首購")).toBeVisible();
   await expect(page.getByText("鋒兄重灌")).toBeVisible();

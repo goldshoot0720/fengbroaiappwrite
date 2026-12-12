@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Minus, ChevronDown, Download, Upload, X, Trash2, Pencil, Check, Square, CheckSquare, AlertTriangle, Sparkles, PackageOpen, RefreshCw, Copy } from "lucide-react";
@@ -1563,9 +1564,9 @@ export default function FoodManagement() {
         }
         intro={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
+            <ModuleTitle className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
               鋒兄食品 <span className="text-base font-medium text-[var(--muted-foreground)]">（＋商品庫存）</span>
-            </h1>
+            </ModuleTitle>
             <span className="text-sm text-[var(--muted-foreground)]">
               共 {foods.length} 項
             </span>

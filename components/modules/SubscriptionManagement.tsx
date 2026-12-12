@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { ModuleTitle } from "@/components/ui/module-title";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { AlertTriangle, ArchiveRestore, CheckSquare, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Pencil, Plus, RefreshCw, Search, SearchX, Square, Trash2, Upload } from "lucide-react";
@@ -831,49 +832,21 @@ export default function SubscriptionManagement() {
     setSubscriptionRevealTarget(subscriptionId);
   };
 
-  const applyQuickFilter = (type: "all" | "expired" | "dueSoon" | "noDate" | "stopped" | "duplicates") => {
-    if (type === "all") {
-      setDueFilter("all");
-      setRenewalFilter("all");
-      setMonthFilter("all");
-      clearSearchQuery();
-      return;
-    }
+  const quickFilters = [
+    { key: "all", label: "全部", due: "all", renewal: "all" },
+    { key: "expired", label: `已過期 (${expiredSubscriptions.length})`, due: "expired", renewal: "all" },
+    { key: "dueSoon", label: `7 天內 (${dueSoonSubscriptions.length})`, due: "7days", renewal: "all" },
+    { key: "noDate", label: `未設定扣款日 (${noDateSubscriptions.length})`, due: "nodate", renewal: "all" },
+    { key: "stopped", label: `不續訂 (${stoppedSubscriptions.length})`, due: "all", renewal: "stopped" },
+  ] as const;
 
+  const applyQuickFilter = (key: typeof quickFilters[number]["key"] | "duplicates") => {
+    const filter = quickFilters.find((option) => option.key === key);
     setMonthFilter("all");
-
-    if (type === "expired") {
-      setDueFilter("expired");
-      setRenewalFilter("all");
-      clearSearchQuery();
-      return;
-    }
-
-    if (type === "dueSoon") {
-      setDueFilter("7days");
-      setRenewalFilter("all");
-      clearSearchQuery();
-      return;
-    }
-
-    if (type === "noDate") {
-      setDueFilter("nodate");
-      setRenewalFilter("all");
-      clearSearchQuery();
-      return;
-    }
-
-    if (type === "stopped") {
-      setDueFilter("all");
-      setRenewalFilter("stopped");
-      clearSearchQuery();
-      return;
-    }
-
-    const topDuplicate = duplicateGroups[0];
-    setDueFilter("all");
-    setRenewalFilter("all");
-    handleSearchChange(topDuplicate?.[0]?.name || "");
+    setDueFilter(filter?.due ?? "all");
+    setRenewalFilter(filter?.renewal ?? "all");
+    if (key === "duplicates") handleSearchChange(duplicateGroups[0]?.[0]?.name || "");
+    else clearSearchQuery();
   };
 
   const applySimilarityViewState = useCallback((state: SubscriptionSimilarityViewState) => {
@@ -1935,20 +1908,23 @@ export default function SubscriptionManagement() {
         hideSearch
         density="compact"
         intro={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <ModuleTitle className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               鋒兄訂閱
-            </h1>
+            </ModuleTitle>
             <span className="text-sm text-[var(--muted-foreground)]">
               共 {subscriptions.length} 項
             </span>
-            <span className="text-sm font-medium text-muted-foreground">
+            <span className="min-w-0 break-all text-sm font-medium text-muted-foreground">
               {getCurrentAccountLabel()}
             </span>
-            <span className="surface-inset inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              即時同步
-            </span>
+            {error ? (
+              <span className="text-sm text-destructive">同步失敗</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-sm text-success">
+                <RefreshCw size={14} aria-hidden />即時同步
+              </span>
+            )}
           </div>
         }
         summaries={[
@@ -1974,7 +1950,7 @@ export default function SubscriptionManagement() {
               : { title: "日期完整度", body: "扣款日期完整度不錯，之後最值得強化的是搜尋與批次整理。", tone: "green" },
         ]}
         toolbar={
-          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-end">
             <input ref={importInputRef} type="file" accept=".csv" onChange={handleCsvFileSelect} className="hidden" />
             <Button variant="outline" onClick={() => importInputRef.current?.click()}>
               <Upload className="mr-1 h-4 w-4" />
@@ -2036,24 +2012,10 @@ export default function SubscriptionManagement() {
             onCancelPending={() => setPendingVoiceCommand(null)}
           />
         }
-        extraPanel={
-          <Button
-            variant="outline"
-            className="rounded-xl bg-white/80 dark:bg-transparent"
-            onClick={() => {
-              setRenewalFilter("all");
-              setDueFilter("all");
-              setMonthFilter("all");
-              clearSearchQuery();
-            }}
-          >
-            清除篩選
-          </Button>
-        }
       />
 
-      <DataCard className="p-3">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+      <DataCard className="overflow-visible p-3">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
           <RecentSearchInput
             value={searchQuery}
             onChange={handleSearchChange}
@@ -2062,11 +2024,11 @@ export default function SubscriptionManagement() {
             storageKey="subscription-management"
             legacyStorageKeys={LEGACY_SUBSCRIPTION_RECENT_SEARCH_KEYS}
             showRecentSearches
-            className="min-w-0 w-full max-w-[33em]"
+            className="min-w-0 w-full lg:flex-1"
           />
           <div className="grid grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0">
             <Select value={renewalFilter} onValueChange={(value: "all" | "renewing" | "stopped") => setRenewalFilter(value)}>
-              <SelectTrigger className="w-full lg:w-40">
+              <SelectTrigger className="min-h-11 w-full lg:w-40" aria-label="續訂狀態">
                 <SelectValue placeholder="續訂狀態" />
               </SelectTrigger>
               <SelectContent className="w-[var(--radix-select-trigger-width)]">
@@ -2076,7 +2038,7 @@ export default function SubscriptionManagement() {
               </SelectContent>
             </Select>
             <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger className="w-full lg:w-36">
+              <SelectTrigger className="min-h-11 w-full lg:w-36" aria-label="扣款月份">
                 <SelectValue placeholder="扣款月份" />
               </SelectTrigger>
               <SelectContent className="w-[var(--radix-select-trigger-width)]">
@@ -2087,24 +2049,25 @@ export default function SubscriptionManagement() {
                 ))}
               </SelectContent>
             </Select>
+            <Button type="button" variant="outline" className="col-span-2 min-h-11" onClick={() => applyQuickFilter("all")}>
+              清除篩選
+            </Button>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-200 pt-3 dark:border-gray-800">
-          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("all")}>
-            全部
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("expired")}>
-            已過期 ({expiredSubscriptions.length})
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("dueSoon")}>
-            7 天內 ({dueSoonSubscriptions.length})
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("noDate")}>
-            未設定扣款日 ({noDateSubscriptions.length})
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("stopped")}>
-            不續訂 ({stoppedSubscriptions.length})
-          </Button>
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+          {quickFilters.map(({ key, label, due, renewal }) => (
+            <Button
+              key={key}
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={monthFilter === "all" && !searchQuery && dueFilter === due && renewalFilter === renewal}
+              className="rounded-full aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              onClick={() => applyQuickFilter(key)}
+            >
+              {label}
+            </Button>
+          ))}
           {duplicateGroups.length > 0 && (
             <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => applyQuickFilter("duplicates")}>
               重複提醒 ({duplicateGroups.length})

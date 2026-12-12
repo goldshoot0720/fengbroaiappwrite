@@ -235,6 +235,7 @@ export default function DashboardPage() {
   }, []);
 
   const handleModuleChange = useCallback((moduleId: string) => {
+    window.scrollTo({ top: 0, behavior: "instant" });
     setCurrentModule(moduleId);
     try {
       window.localStorage.setItem(LAST_MODULE_STORAGE_KEY, moduleId);
@@ -291,7 +292,7 @@ export default function DashboardPage() {
       return <ModuleFallback />;
     }
     if (appwriteSetupMissing && APPWRITE_REQUIRED_MODULES.has(currentModule)) {
-      return <AppwriteSetupEmptyState onNavigate={() => handleModuleChange("settings")} />;
+      return <AppwriteSetupEmptyState onNavigate={handleModuleChange} />;
     }
 
     switch (currentModule) {
@@ -300,7 +301,7 @@ export default function DashboardPage() {
         return (
           <EnhancedDashboard
             onNavigate={handleModuleChange}
-            title="鋒兄首頁"
+            title="今日總覽"
           />
         );
       case "subscription":
@@ -363,7 +364,7 @@ export default function DashboardPage() {
           />
         );
       case "settings":
-        return <SettingsManagement />;
+        return <SettingsManagement setupRequired={appwriteSetupMissing} />;
       case "about":
         return <AboutUs onNavigate={handleModuleChange} />;
       case "bilibili-info":

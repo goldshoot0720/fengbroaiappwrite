@@ -93,11 +93,12 @@ export function VoiceCommandBar({
 
   const toggleLabel = isContentVisible ? `收起${title}` : `展開${title}`;
 
+  const collapsed = !isContentVisible && !description;
   return (
-    <DataCard className={cn(styles.card, "p-4 shadow-sm", className)}>
+    <DataCard className={cn(collapsed ? "rounded-lg border-input shadow-none" : [styles.card, "p-4 shadow-sm"], className)}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className={collapsed ? "hidden" : "min-w-0"}>
             <div className="flex flex-wrap items-center gap-2">
               <div
                 className={cn(
@@ -128,7 +129,7 @@ export function VoiceCommandBar({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className={cn("flex flex-wrap items-center gap-2", collapsed && "w-full")}>
             {isContentVisible && (
               <>
                 <Button
@@ -160,7 +161,7 @@ export function VoiceCommandBar({
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-xl bg-white/80 dark:bg-transparent"
+              className={collapsed ? "w-full min-h-11 justify-start gap-2 rounded-lg border-0 px-3 hover:bg-muted focus-visible:ring-inset" : "rounded-lg"}
               onClick={() => setIsOpen((open) => !open)}
               disabled={isForcedOpen}
               aria-expanded={isContentVisible}
@@ -168,8 +169,9 @@ export function VoiceCommandBar({
               aria-label={toggleLabel}
               title={toggleLabel}
             >
-              <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", isContentVisible && "rotate-180")} />
-              {isContentVisible ? "收起" : "展開"}
+              {collapsed && <><Mic className="text-primary" aria-hidden />{title}</>}
+              <ChevronDown className={cn("h-4 w-4 motion-safe:transition-transform", isContentVisible && "rotate-180", collapsed && "ml-auto text-muted-foreground")} />
+              {!collapsed && (isContentVisible ? "收起" : "展開")}
             </Button>
           </div>
         </div>
