@@ -79,7 +79,8 @@ export async function startManagementFixture({ port = 0, seed = true, accountCou
     const cursor = queries.find((query) => query.method === "cursorAfter")?.values?.[0];
     if (cursor) selected = selected.slice(selected.findIndex((row) => row.$id === cursor) + 1);
     const limit = queries.find((query) => query.method === "limit")?.values?.[0] ?? 25;
-    return { rows: selected.slice(0, limit), total };
+    const offset = queries.find((query) => query.method === "offset")?.values?.[0] ?? 0;
+    return { rows: selected.slice(offset, offset + limit), total };
   }
 
   const server = createServer(async (request, response) => {
