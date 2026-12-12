@@ -1,7 +1,7 @@
 {
-  "snapshotDate": "2026-11-27",
-  "totalFiles": 440,
-  "totalLines": 125050,
+  "snapshotDate": "2026-12-13",
+  "totalFiles": 454,
+  "totalLines": 125353,
   "scope": "core-source",
   "sourceDirs": [
     "app",
@@ -15,28 +15,28 @@
   "breakdown": [
     {
       "label": "TSX",
-      "files": 90,
-      "lines": 66605
+      "files": 94,
+      "lines": 65927
     },
     {
       "label": "TypeScript",
-      "files": 173,
-      "lines": 36722
+      "files": 177,
+      "lines": 36833
     },
     {
       "label": "JavaScript",
-      "files": 112,
-      "lines": 13790
+      "files": 115,
+      "lines": 14124
     },
     {
       "label": "ES Module",
-      "files": 63,
-      "lines": 6835
+      "files": 64,
+      "lines": 6867
     },
     {
       "label": "CSS",
-      "files": 2,
-      "lines": 1098
+      "files": 4,
+      "lines": 1602
     }
   ]
 }
