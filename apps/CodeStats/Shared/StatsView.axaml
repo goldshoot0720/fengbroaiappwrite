@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="CodeStats.StatsView" TopLevel.AutoSafeAreaPadding="True">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="Ink">#162F3B</SolidColorBrush>
+    <SolidColorBrush x:Key="Muted">#4F6570</SolidColorBrush>
+    <SolidColorBrush x:Key="Paper">#FFFFFF</SolidColorBrush>
+    <SolidColorBrush x:Key="Canvas">#F1F6F6</SolidColorBrush>
+    <SolidColorBrush x:Key="Rule">#DCE6E7</SolidColorBrush>
+    <SolidColorBrush x:Key="Accent">#006B60</SolidColorBrush>
+    <SolidColorBrush x:Key="Hover">#00524B</SolidColorBrush>
+    <SolidColorBrush x:Key="Error">#A22D20</SolidColorBrush>
+    <SolidColorBrush x:Key="TSX">#007C70</SolidColorBrush>
+    <SolidColorBrush x:Key="TypeScript">#4076B6</SolidColorBrush>
+    <SolidColorBrush x:Key="JavaScript">#DB9429</SolidColorBrush>
+    <SolidColorBrush x:Key="Modules">#8973AE</SolidColorBrush>
+    <SolidColorBrush x:Key="CSS">#D26351</SolidColorBrush>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{StaticResource Paper}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+    </Style>
+    <Style Selector="Button.publish">
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+      <Setter Property="Foreground" Value="{StaticResource Paper}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.publish:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Hover}" />
+      <Setter Property="Foreground" Value="{StaticResource Paper}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid Background="{StaticResource Canvas}" RowDefinitions="*,Auto">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel MaxWidth="740" Margin="20,22,20,12">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Text="程式碼統計" FontWeight="Bold" FontSize="23"/>
+            <TextBlock Name="ProjectLabel" Classes="small" Margin="0,5,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Button Name="Refresh" Grid.Column="1" Click="RefreshClick" VerticalAlignment="Center"
+                  AutomationProperties.Name="重新統計" ToolTip.Tip="重新統計">
+            <PathIcon Width="18" Height="18" Foreground="{StaticResource Ink}"
+                Data="M 17.65,6.35 A 8,8 0 1 0 20,12 L 18,12 A 6,6 0 1 1 16.24,7.76 L 13,11 L 20,11 L 20,4 Z"/>
+          </Button>
+        </Grid>
+        <Border Background="{StaticResource Paper}" CornerRadius="14" Padding="18,18,18,8" Margin="0,18,0,0">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="總行數" Classes="small"/>
+              <TextBlock Grid.Column="1" Name="DateLabel" Classes="small"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,3,0,0">
+              <TextBlock Name="Total" FontSize="40" FontWeight="Bold" Text="—"/>
+              <TextBlock Name="FileCount" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,7"/>
+            </Grid>
+            <TextBlock Name="Detail" Classes="small" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            <Border CornerRadius="5" ClipToBounds="True" Margin="0,20,0,18" Background="{StaticResource Rule}">
+              <Grid Name="Distribution" Height="10"/>
+            </Border>
+            <Grid ColumnDefinitions="*,48,69,56" Margin="0,0,0,7">
+              <TextBlock Text="檔案類型" Classes="small"/>
+              <TextBlock Text="檔案" Grid.Column="1" Classes="small" HorizontalAlignment="Right"/>
+              <TextBlock Text="行數" Grid.Column="2" Classes="small" HorizontalAlignment="Right"/>
+              <TextBlock Text="占比" Grid.Column="3" Classes="small" HorizontalAlignment="Right"/>
+            </Grid>
+            <StackPanel Name="Rows"/>
+          </StackPanel>
+        </Border>
+        <TextBlock Text="含空白行和註解，統計範圍與網站相同。" Classes="small" Margin="2,11,0,0" TextWrapping="Wrap"/>
+        <StackPanel Name="Credentials" IsVisible="False" Margin="0,14,0,4" Spacing="6">
+          <TextBlock Classes="small" TextWrapping="Wrap" Text="GitHub 權杖需有此專案的內容寫入權限，僅供本次提交使用。"/>
+          <TextBox Name="Token" PasswordChar="●" Watermark="GitHub 權杖" MinHeight="44"
+                   AutomationProperties.Name="GitHub 權杖"/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Background="{StaticResource Paper}" BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0">
+      <StackPanel Margin="20,13,20,18" MaxWidth="740" Spacing="10">
+        <TextBlock Name="Status" Classes="small" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <ProgressBar Name="Busy" Height="3" IsIndeterminate="True" IsVisible="False"/>
+        <Button Name="Publish" Classes="publish" Click="PublishClick" HorizontalAlignment="Stretch"
+                Content="提交統計並推送至 GitHub"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>
