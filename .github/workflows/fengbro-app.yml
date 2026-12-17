@@ -22,9 +22,7 @@ jobs:
         include:
           - platform: android
             os: ubuntu-24.04
-          - platform: ios
-            os: macos-15
-          - platform: macos
+          - platform: apple
             os: macos-15
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -36,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'apple'
         with:
           dotnet-version: '10.0.x'
       - uses: gradle/actions/setup-gradle@v4
@@ -44,7 +42,7 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - name: Package Apple Silicon app
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'apple'
         run: |
           sh Desktop/package-macos.sh
           ditto -c -k --keepParent "Desktop/bin/鋒兄AI Appwrite.app" FengbroAppwrite-macOS-arm64.zip
@@ -69,7 +67,7 @@ jobs:
           "$signer" verify --print-certs FengbroAppwrite.apk > "$RUNNER_TEMP/android-cert.txt"
           grep -F 'certificate SHA-256 digest: e53420dc8996b620c39bb7ff596a420bf91b6d3baa3d877fd1e3fe51ac44de47' "$RUNNER_TEMP/android-cert.txt"
       - name: Build iPhone simulator app
-        if: matrix.platform == 'ios'
+        if: matrix.platform == 'apple'
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app
           sh iOS/package-simulator.sh
@@ -81,10 +79,11 @@ jobs:
             apps/FengbroAppwrite/FengbroAppwrite.apk
           if-no-files-found: error
       - name: Launch on iPhone simulator
-        if: matrix.platform == 'ios'
+        if: matrix.platform == 'apple'
+        timeout-minutes: 8
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-2"][] | select(.name | startswith("iPhone"))][0].udid')
-          xcrun simctl bootstatus "$device" -b
+          device=$(xcrun simctl create Fengbro com.apple.CoreSimulator.SimDeviceType.iPhone-16 com.apple.CoreSimulator.SimRuntime.iOS-26-2)
+          xcrun simctl boot "$device"
           xcrun simctl install "$device" iOS/bin/FengbroAppwrite.app
           xcrun simctl launch "$device" com.fengbro.appwrite
           sleep 20
@@ -95,11 +94,20 @@ jobs:
         run: |
           sudo chown "$(id -un)" /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n fengbro -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          echo no | avdmanager create avd --force -n fengbro -p "$ANDROID_AVD_HOME/fengbro.avd" -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          if [ ! -f "$ANDROID_AVD_HOME/fengbro.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/fengbro.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/fengbro.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd fengbro -no-window -no-audio -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
-          timeout 150 adb wait-for-device || { tail -80 /tmp/emulator.log; exit 1; }
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          emulator_pid=$!
+          until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do
+            kill -0 "$emulator_pid" || { tail -80 /tmp/emulator.log; exit 1; }
+            sleep 2
+          done
           adb install FengbroAppwrite.apk
           adb shell input keyevent 82
           adb shell am start -W -n com.fengbro.appwrite/.MainActivity
@@ -107,7 +115,7 @@ jobs:
           adb exec-out screencap -p > preview.png
           adb shell pidof com.fengbro.appwrite || { adb logcat -b crash -d; exit 1; }
       - uses: actions/upload-artifact@v6
-        if: always() && matrix.platform != 'macos'
+        if: always()
         with:
           name: Preview-${{ matrix.platform }}
           path: apps/FengbroAppwrite/preview.png
