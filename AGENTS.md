@@ -6,9 +6,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## 自動提交與推送至 GitHub
 
-每次完成實質變更後，自動提交本次任務的變更並推送至 [fengbroaiappwrite](https://github.com/goldshoot0720/fengbroaiappwrite) 的 `main` 分支（`origin/main`），無須等使用者再次要求。
+每次完成實質變更後，自動提交本次任務的變更。**每筆本機提交成功後，立即推送至 [fengbroaiappwrite](https://github.com/goldshoot0720/fengbroaiappwrite) 的 `main` 分支（`origin/main`）**，無須等使用者再次要求。
 
-依照 [Git 自動提交流程](docs/agents/git-auto-ship.md) 檢查變更。確認工作目錄只有本次要提交的變更時，執行 `node scripts/auto-ship.mjs "type(scope): summary"`。若有其他變更，請改用 Git 只暫存並提交本次任務的內容，再推送。完成後核對遠端版本，回報提交雜湊與推送結果。
+依照 [Git 自動提交流程](docs/agents/git-auto-ship.md) 檢查變更，確認目前位於 `main` 分支且 `origin` 指向上述儲存庫。
+
+- 工作目錄只有本次任務的變更時，執行 `node scripts/auto-ship.mjs "type(scope): summary"`，一次完成提交與推送。
+- 若有其他變更，只暫存並提交本次任務的內容。提交成功後立即執行 `git push origin main`。
+
+推送後核對遠端 `main` 與本機 `HEAD` 的提交雜湊，回報提交雜湊與推送結果。
 
 ## 介面設計參考
 
