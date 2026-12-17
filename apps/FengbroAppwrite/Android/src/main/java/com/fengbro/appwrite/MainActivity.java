@@ -14,10 +14,13 @@ import android.view.WindowInsets;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
@@ -31,6 +34,7 @@ public final class MainActivity extends Activity {
     private byte[] export;
     private String downloadUrl;
     private WebMessagePort exportPort;
+    private String exportScript;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -59,6 +63,13 @@ public final class MainActivity extends Activity {
         });
         container.addView(site);
         setContentView(container);
+        try (BufferedReader source = new BufferedReader(new InputStreamReader(
+                getAssets().open("export.js"), StandardCharsets.UTF_8))) {
+            StringBuilder script = new StringBuilder();
+            String line;
+            while ((line = source.readLine()) != null) script.append(line).append('\n');
+            exportScript = script.toString();
+        } catch (IOException e) { message("無法載入檔案匯出功能。"); }
         site.loadUrl(HOME.toString());
     }
 
@@ -87,7 +98,7 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void onPageFinished(WebView view, String url) {
-            if (!trusted(Uri.parse(url))) return;
+            if (exportScript == null || !trusted(Uri.parse(url))) return;
             // Browser-generated CSV and ZIP exports use a blob URL local to this page.
             if (exportPort != null) exportPort.close();
             WebMessagePort[] channel = site.createWebMessageChannel();
@@ -101,31 +112,11 @@ public final class MainActivity extends Activity {
                     } catch (Exception e) { message("無法匯出檔案，請重試。"); }
                 }
             });
-            view.evaluateJavascript("""
-                if (!window.fengbroExportReady) {
-                  window.fengbroExportReady = true;
-                  window.addEventListener('message', event => {
-                    if (event.data === 'fengbro-export' && event.ports.length) window.fengbroPort = event.ports[0];
-                  });
-                  document.addEventListener('click', async event => {
-                    const link = event.target.closest('a[download]');
-                    if (!link || !link.href.startsWith('blob:') || !window.fengbroPort) return;
-                    event.preventDefault();
-                    try {
-                      const blob = await (await fetch(link.href)).blob();
-                      const reader = new FileReader();
-                      reader.onload = () => window.fengbroPort.postMessage(JSON.stringify({
-                        name: link.download || 'download', type: blob.type, data: reader.result.split(',')[1]
-                      }));
-                      reader.readAsDataURL(blob);
-                    } catch { alert('下載失敗，請重試。'); }
-                  }, true);
+            view.evaluateJavascript(exportScript, ignored -> {
+                if (exportPort == channel[0]) {
+                    view.postWebMessage(new WebMessage("fengbro-export", new WebMessagePort[]{channel[1]}), HOME);
                 }
-                """, ignored -> {
-                    if (exportPort == channel[0]) {
-                        view.postWebMessage(new WebMessage("fengbro-export", new WebMessagePort[]{channel[1]}), HOME);
-                    }
-                });
+            });
         }
     }
 
