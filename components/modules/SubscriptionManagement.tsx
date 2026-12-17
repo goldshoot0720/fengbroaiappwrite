@@ -57,7 +57,7 @@ const SUBSCRIPTION_TABLE_COL_SPAN = 5;
 const BANK_OPTIONS = ["台新銀行", "中國信託", "玉山銀行", "台北富邦", "國泰世華"];
 
 /** 「加入付款平台」下拉選單的平台選項 */
-const PAYMENT_PLATFORM_OPTIONS = ["PayPal", "Google Play"];
+const PAYMENT_PLATFORM_OPTIONS = ["PayPal", "Google Play", "街口支付"];
 
 /** 列表用價格：0 不顯示；非台幣第一列原幣、第二列換算台幣 */
 function SubscriptionPriceDisplay({
