@@ -1,5 +1,15 @@
-name: Code Stats mobile
-on: workflow_dispatch
+name: Code Stats Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/CodeStats/**
+      - .github/workflows/code-stats-mobile.yml
+
+concurrency:
+  group: code-stats-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -16,6 +26,9 @@ jobs:
           - platform: ios
             os: macos-15
             sdk: 10.0.202
+          - platform: macos
+            os: macos-15
+            sdk: 10.0.401
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -28,21 +41,42 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ matrix.sdk }}
+      - name: Select .NET SDK
+        run: dotnet new globaljson --sdk-version ${{ matrix.sdk }} --roll-forward disable
       - name: Install mobile workload
+        if: matrix.platform != 'macos'
+        run: dotnet workload install ${{ matrix.platform }} --version ${{ matrix.sdk }}
+      - name: Package Apple Silicon app
+        if: matrix.platform == 'macos'
         run: |
-          dotnet new globaljson --sdk-version ${{ matrix.sdk }} --roll-forward disable
-          dotnet workload install ${{ matrix.platform }} --version ${{ matrix.sdk }}
+          sh Desktop/package-macos.sh
+          ditto -c -k --keepParent Desktop/bin/鋒兄程式碼統計.app FengbroStats-macOS-arm64.zip
       - name: Build Android APK
         if: matrix.platform == 'android'
         run: |
-          dotnet publish Android -c Release -p:AndroidPackageFormats=apk
-          cp Android/bin/Release/net10.0-android/publish/*-Signed.apk FengbroStats.apk
+          dotnet publish Android -c Release -p:AndroidPackageFormats=apk -p:ApplicationVersion="$GITHUB_RUN_NUMBER"
+      - name: Sign and verify Android update certificate
+        if: matrix.platform == 'android'
+        env:
+          SIGNING_P12: ${{ secrets.CODESTATS_ANDROID_P12 }}
+          SIGNING_PASSWORD: ${{ secrets.CODESTATS_ANDROID_PASSWORD }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/fengbrostats.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING_P12" | base64 --decode > "$key"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias fengbrostats \
+            --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD \
+            --v4-signing-enabled false --out FengbroStats.apk Android/bin/Release/net10.0-android/publish/*-Signed.apk
+          "$signer" verify --print-certs FengbroStats.apk > "$RUNNER_TEMP/android-cert.txt"
+          grep -F 'certificate SHA-256 digest: e53420dc8996b620c39bb7ff596a420bf91b6d3baa3d877fd1e3fe51ac44de47' "$RUNNER_TEMP/android-cert.txt"
       - name: Build iPhone simulator app
         if: matrix.platform == 'ios'
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app
           dotnet build iOS -c Release -r iossimulator-arm64
-          ditto -c -k --keepParent iOS/bin/Release/net10.0-ios/iossimulator-arm64/FengbroStats.app FengbroStats-simulator.zip
+          ditto -c -k --keepParent iOS/bin/Release/net10.0-ios/iossimulator-arm64/FengbroStats.app FengbroStats-iOS-simulator-arm64.zip
       - uses: actions/upload-artifact@v6
         with:
           name: FengbroStats-${{ matrix.platform }}
@@ -74,7 +108,39 @@ jobs:
           adb exec-out screencap -p > preview.png
           adb shell pidof com.fengbro.codestats || { adb logcat -b crash -d; exit 1; }
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && matrix.platform != 'macos'
         with:
           name: Preview-${{ matrix.platform }}
           path: apps/CodeStats/preview.png
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: FengbroStats-*
+          merge-multiple: true
+          path: packages
+      - name: Publish verified packages
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="stats-v1.0.$GITHUB_RUN_NUMBER"
+          sha256sum FengbroStats-macOS-arm64.zip FengbroStats-iOS-simulator-arm64.zip FengbroStats.apk > SHA256SUMS.txt
+          cat > ../notes.md <<'NOTES'
+          鋒兄程式碼統計可依檔案類型查看行數、檔案數與測試行數，並將統計快照提交至 GitHub。
+
+          - macOS 版適用於 Apple Silicon，解壓縮後開啟「鋒兄程式碼統計.app」。請將專案放在 `~/Documents/fengbroaiappwrite`，並設定 Git 的 GitHub 存取權。此版本採用本機簽章。
+          - Android 版可下載 APK 安裝。
+          - iOS 版適用於 Apple Silicon Mac 上的 Xcode iPhone 模擬器。實機安裝需要 Apple 開發者簽署。
+
+          手機版讀取 GitHub main 分支。提交時需要此專案的內容寫入權限。統計範圍與網站相同，包含空白行及註解。
+          NOTES
+          gh release create "$tag" --target "$GITHUB_SHA" --title "鋒兄程式碼統計 1.0.$GITHUB_RUN_NUMBER" \
+            --notes-file ../notes.md FengbroStats* SHA256SUMS.txt
