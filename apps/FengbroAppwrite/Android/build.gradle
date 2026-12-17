@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application' version '8.10.1'
+}
+
+android {
+    namespace 'com.fengbro.appwrite'
+    compileSdk 35
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        applicationId 'com.fengbro.appwrite'
+        minSdk 24
+        targetSdk 35
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName "1.0.${versionCode}"
+    }
+}
+
+tasks.register('prepareIcon', Copy) {
+    from '../Icon.png'
+    into layout.buildDirectory.dir('generated/branding/drawable-nodpi')
+    rename 'Icon.png', 'appicon.png'
+}
+android.sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/branding')
+preBuild.dependsOn prepareIcon

@@ -1,14 +1,14 @@
-name: Code Stats Release
+name: 鋒兄AI Appwrite Release
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - apps/CodeStats/**
-      - .github/workflows/code-stats-mobile.yml
+      - apps/FengbroAppwrite/**
+      - .github/workflows/fengbro-app.yml
 
 concurrency:
-  group: code-stats-${{ github.ref }}
+  group: fengbro-app-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -22,39 +22,36 @@ jobs:
         include:
           - platform: android
             os: ubuntu-24.04
-            sdk: 10.0.401
           - platform: ios
             os: macos-15
-            sdk: 10.0.202
           - platform: macos
             os: macos-15
-            sdk: 10.0.401
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: apps/CodeStats
+        working-directory: apps/FengbroAppwrite
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
+        if: matrix.platform == 'macos'
         with:
-          dotnet-version: ${{ matrix.sdk }}
-      - name: Select .NET SDK
-        run: dotnet new globaljson --sdk-version ${{ matrix.sdk }} --roll-forward disable
-      - name: Install mobile workload
-        if: matrix.platform != 'macos'
-        run: dotnet workload install ${{ matrix.platform }} --version ${{ matrix.sdk }}
+          dotnet-version: '10.0.x'
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.platform == 'android'
+        with:
+          gradle-version: '8.14.3'
       - name: Package Apple Silicon app
         if: matrix.platform == 'macos'
         run: |
           sh Desktop/package-macos.sh
-          ditto -c -k --keepParent Desktop/bin/鋒兄程式碼統計.app FengbroStats-macOS-arm64.zip
+          ditto -c -k --keepParent "Desktop/bin/鋒兄AI Appwrite.app" FengbroAppwrite-macOS-arm64.zip
       - name: Build Android APK
         if: matrix.platform == 'android'
         run: |
-          dotnet publish Android -c Release -p:AndroidPackageFormats=apk -p:ApplicationVersion="$GITHUB_RUN_NUMBER"
+          gradle -p Android assembleRelease --no-daemon
       - name: Sign and verify Android update certificate
         if: matrix.platform == 'android'
         env:
@@ -68,27 +65,26 @@ jobs:
           signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias fengbrostats \
             --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD \
-            --v4-signing-enabled false --out FengbroStats.apk Android/bin/Release/net10.0-android/publish/*-Signed.apk
-          "$signer" verify --print-certs FengbroStats.apk > "$RUNNER_TEMP/android-cert.txt"
+            --v4-signing-enabled false --out FengbroAppwrite.apk Android/build/outputs/apk/release/*-unsigned.apk
+          "$signer" verify --print-certs FengbroAppwrite.apk > "$RUNNER_TEMP/android-cert.txt"
           grep -F 'certificate SHA-256 digest: e53420dc8996b620c39bb7ff596a420bf91b6d3baa3d877fd1e3fe51ac44de47' "$RUNNER_TEMP/android-cert.txt"
       - name: Build iPhone simulator app
         if: matrix.platform == 'ios'
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app
-          dotnet build iOS -c Release -r iossimulator-arm64
-          ditto -c -k --keepParent iOS/bin/Release/net10.0-ios/iossimulator-arm64/FengbroStats.app FengbroStats-iOS-simulator-arm64.zip
+          sh iOS/package-simulator.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: FengbroStats-${{ matrix.platform }}
-          path: apps/CodeStats/FengbroStats.*
+          name: FengbroAppwrite-${{ matrix.platform }}
+          path: apps/FengbroAppwrite/FengbroAppwrite.*
           if-no-files-found: error
       - name: Launch on iPhone simulator
         if: matrix.platform == 'ios'
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-2"][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" iOS/bin/Release/net10.0-ios/iossimulator-arm64/FengbroStats.app
-          xcrun simctl launch "$device" com.fengbro.codestats
+          xcrun simctl install "$device" iOS/bin/FengbroAppwrite.app
+          xcrun simctl launch "$device" com.fengbro.appwrite
           sleep 20
           xcrun simctl io "$device" screenshot preview.png
       - name: Launch on Android emulator
@@ -99,19 +95,20 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd -n stats -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd stats -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
-          adb wait-for-device
+          "$ANDROID_HOME/emulator/emulator" -avd stats -no-window -no-audio -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
+          timeout 150 adb wait-for-device || { tail -80 /tmp/emulator.log; exit 1; }
           until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
-          adb install FengbroStats.apk
-          adb shell monkey -p com.fengbro.codestats 1
+          adb install FengbroAppwrite.apk
+          adb shell input keyevent 82
+          adb shell am start -W -n com.fengbro.appwrite/.MainActivity
           sleep 20
           adb exec-out screencap -p > preview.png
-          adb shell pidof com.fengbro.codestats || { adb logcat -b crash -d; exit 1; }
+          adb shell pidof com.fengbro.appwrite || { adb logcat -b crash -d; exit 1; }
       - uses: actions/upload-artifact@v6
         if: always() && matrix.platform != 'macos'
         with:
           name: Preview-${{ matrix.platform }}
-          path: apps/CodeStats/preview.png
+          path: apps/FengbroAppwrite/preview.png
 
   release:
     needs: build
@@ -122,7 +119,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          pattern: FengbroStats-*
+          pattern: FengbroAppwrite-*
           merge-multiple: true
           path: packages
       - name: Publish verified packages
@@ -131,16 +128,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="stats-v1.0.$GITHUB_RUN_NUMBER"
-          sha256sum FengbroStats-macOS-arm64.zip FengbroStats-iOS-simulator-arm64.zip FengbroStats.apk > SHA256SUMS.txt
+          tag="app-v1.0.$GITHUB_RUN_NUMBER"
+          sha256sum FengbroAppwrite-macOS-arm64.zip FengbroAppwrite-iOS-simulator-arm64.zip FengbroAppwrite.apk > SHA256SUMS.txt
           cat > ../notes.md <<'NOTES'
-          鋒兄程式碼統計可依檔案類型查看行數、檔案數與測試行數，並將統計快照提交至 GitHub。
+          鋒兄 AI Appwrite 內嵌正式網站，提供訂閱、食品、銀行、筆記、媒體與其他網站模組。請連上網路，首次開啟時在「鋒兄設定」輸入自己的 Appwrite 連線資料。
 
-          - macOS 版適用於 Apple Silicon，解壓縮後開啟「鋒兄程式碼統計.app」。請將專案放在 `~/Documents/fengbroaiappwrite`，並設定 Git 的 GitHub 存取權。此版本採用本機簽章。
-          - Android 版可下載 APK 安裝。
-          - iOS 版適用於 Apple Silicon Mac 上的 Xcode iPhone 模擬器。實機安裝需要 Apple 開發者簽署。
-
-          手機版讀取 GitHub main 分支。提交時需要此專案的內容寫入權限。統計範圍與網站相同，包含空白行及註解。
+          - macOS 版適用於 Apple Silicon。解壓縮後雙擊「鋒兄AI Appwrite.app」。本版使用本機簽章，未經 Apple 公證。
+          - Android 版可下載 APK 安裝，後續版本沿用同一張簽署憑證。
+          - iOS 版適用於 Apple Silicon Mac 的 Xcode iPhone 模擬器。實機安裝另需 Apple 開發者簽署。
           NOTES
-          gh release create "$tag" --target "$GITHUB_SHA" --title "鋒兄程式碼統計 1.0.$GITHUB_RUN_NUMBER" \
-            --notes-file ../notes.md FengbroStats* SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --title "鋒兄 AI Appwrite 1.0.$GITHUB_RUN_NUMBER" \
+            --notes-file ../notes.md FengbroAppwrite* SHA256SUMS.txt

@@ -3,8 +3,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaVersion>11.3.23</AvaloniaVersion>
-    <ApplicationTitle>鋒兄程式碼統計</ApplicationTitle>
-    <ApplicationId>com.fengbro.codestats</ApplicationId>
+    <ApplicationTitle>鋒兄AI Appwrite</ApplicationTitle>
+    <ApplicationId>com.fengbro.appwrite</ApplicationId>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
