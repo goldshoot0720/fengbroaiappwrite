@@ -13,8 +13,8 @@ android {
         applicationId 'com.fengbro.appwrite'
         minSdk 24
         targetSdk 35
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-        versionName "1.0.${versionCode}"
+        versionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName = "1.0.${versionCode}"
     }
 }
 

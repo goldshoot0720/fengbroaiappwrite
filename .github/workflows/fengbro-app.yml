@@ -76,7 +76,9 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: FengbroAppwrite-${{ matrix.platform }}
-          path: apps/FengbroAppwrite/FengbroAppwrite.*
+          path: |
+            apps/FengbroAppwrite/FengbroAppwrite-*.zip
+            apps/FengbroAppwrite/FengbroAppwrite.apk
           if-no-files-found: error
       - name: Launch on iPhone simulator
         if: matrix.platform == 'ios'
@@ -94,8 +96,8 @@ jobs:
           sudo chown "$(id -un)" /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n stats -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd stats -no-window -no-audio -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
+          echo no | avdmanager create avd -n fengbro -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd fengbro -no-window -no-audio -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
           timeout 150 adb wait-for-device || { tail -80 /tmp/emulator.log; exit 1; }
           until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
           adb install FengbroAppwrite.apk
