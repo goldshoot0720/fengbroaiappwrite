@@ -47,12 +47,12 @@ public sealed class LocalProject(string root) : IProject
                 !(await Git("log", "-1", "--format=%s")).StartsWith("chore(stats):", StringComparison.Ordinal))
                 throw new InvalidOperationException("本機與 GitHub 的提交不同，請先同步 main 分支。");
         }
+        if (await Git("diff", "--cached", "--name-only", "--", Report.FileName) != "")
+            throw new InvalidOperationException("統計檔已有暫存變更，請先處理該檔案。");
+        if (await File.ReadAllTextAsync(SnapshotPath) != report.Previous)
+            throw new InvalidOperationException("統計檔已變更，請重新統計。");
         if (report.Changed)
         {
-            if (await Git("diff", "--cached", "--name-only", "--", Report.FileName) != "")
-                throw new InvalidOperationException("統計檔已有暫存變更，請先處理該檔案。");
-            if (await File.ReadAllTextAsync(SnapshotPath) != report.Previous)
-                throw new InvalidOperationException("統計檔已變更，請重新統計。");
             string temp = SnapshotPath + "." + Guid.NewGuid().ToString("N");
             try
             {
@@ -65,8 +65,8 @@ public sealed class LocalProject(string root) : IProject
         // --only leaves other staged work out of this commit.
         if (await Git("diff", "--name-only", "HEAD", "--", Report.FileName) != "")
         {
-            if (await Git("diff", "--cached", "--name-only", "--", Report.FileName) != "")
-                throw new InvalidOperationException("統計檔已有暫存變更。");
+            if (await File.ReadAllTextAsync(SnapshotPath) != report.Json)
+                throw new InvalidOperationException("統計檔已變更，請重新統計。");
             await Git("commit", "--only", "-m", report.Message, "--", Report.FileName);
             head = await Git("rev-parse", "HEAD");
         }

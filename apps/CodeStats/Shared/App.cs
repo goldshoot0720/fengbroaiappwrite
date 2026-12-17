@@ -12,6 +12,7 @@ public class App : Application
 
     public override void Initialize()
     {
+        Name = "鋒兄程式碼統計";
         RequestedThemeVariant = ThemeVariant.Light;
         Styles.Add(new FluentTheme());
     }

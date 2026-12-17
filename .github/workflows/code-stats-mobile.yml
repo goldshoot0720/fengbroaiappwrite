@@ -12,24 +12,26 @@ jobs:
         include:
           - platform: android
             os: ubuntu-24.04
+            sdk: 10.0.401
           - platform: ios
-            os: macos-26
+            os: macos-15
+            sdk: 10.0.202
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/CodeStats
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: ${{ matrix.sdk }}
       - name: Install mobile workload
         run: |
-          dotnet new globaljson --sdk-version 10.0.400 --roll-forward latestFeature
-          dotnet workload install ${{ matrix.platform }}
+          dotnet new globaljson --sdk-version ${{ matrix.sdk }} --roll-forward disable
+          dotnet workload install ${{ matrix.platform }} --version ${{ matrix.sdk }}
       - name: Build Android APK
         if: matrix.platform == 'android'
         run: |
@@ -38,9 +40,10 @@ jobs:
       - name: Build iPhone simulator app
         if: matrix.platform == 'ios'
         run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
           dotnet build iOS -c Release -r iossimulator-arm64
           ditto -c -k --keepParent iOS/bin/Release/net10.0-ios/iossimulator-arm64/FengbroStats.app FengbroStats-simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: FengbroStats-${{ matrix.platform }}
           path: apps/CodeStats/FengbroStats.*
@@ -56,9 +59,11 @@ jobs:
           xcrun simctl io "$device" screenshot preview.png
       - name: Launch on Android emulator
         if: matrix.platform == 'android'
+        timeout-minutes: 8
         run: |
           sudo chown "$(id -un)" /dev/kvm
-          sdkmanager "system-images;android-35;google_apis;x86_64"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd -n stats -k "system-images;android-35;google_apis;x86_64" -d pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd stats -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
           adb wait-for-device
@@ -67,8 +72,8 @@ jobs:
           adb shell monkey -p com.fengbro.codestats 1
           sleep 20
           adb exec-out screencap -p > preview.png
-          adb shell pidof com.fengbro.codestats
-      - uses: actions/upload-artifact@v4
+          adb shell pidof com.fengbro.codestats || { adb logcat -b crash -d; exit 1; }
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Preview-${{ matrix.platform }}
