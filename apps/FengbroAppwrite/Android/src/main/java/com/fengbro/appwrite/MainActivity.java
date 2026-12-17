@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,15 +34,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        site = new WebView(this);
-        site.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
+        FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(0xff182b36);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            container.setOnApplyWindowInsetsListener((view, insets) -> {
                 var edges = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
-            }
-            return insets;
-        });
+                return WindowInsets.CONSUMED;
+            });
+        }
+        site = new WebView(this);
         site.getSettings().setJavaScriptEnabled(true);
         site.getSettings().setDomStorageEnabled(true);
         site.getSettings().setAllowFileAccess(false);
@@ -53,7 +57,8 @@ public final class MainActivity extends Activity {
                 saveAs(URLUtil.guessFileName(url, disposition, mime), mime, null, url);
             }
         });
-        setContentView(site);
+        container.addView(site);
+        setContentView(container);
         site.loadUrl(HOME.toString());
     }
 
