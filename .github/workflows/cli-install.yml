@@ -1,0 +1,36 @@
+name: CLI README installation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - cli/**
+      - scripts/check-cli-install.mjs
+      - .github/workflows/cli-install.yml
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.os }} / ${{ matrix.shell }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, shell: cmd }
+          - { os: windows-latest, shell: powershell }
+          - { os: windows-latest, shell: portable }
+          - { os: macos-latest, shell: zsh }
+          - { os: ubuntu-latest, shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-cli-install.mjs ${{ matrix.shell }}
