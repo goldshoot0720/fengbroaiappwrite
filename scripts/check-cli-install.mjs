@@ -55,7 +55,18 @@ global.fetch = (url, options) => {
 `);
 const food = { name: '茶,"綠"', amount: 2, todate: "2000-01-02" };
 const subscription = { $id: "s1", name: "影音", nextdate: "2000-01-01" };
-let rows = [];
+// Keep this contract independent of the CLI registry so missing modules fail CI.
+const catalog = [
+  ["subscription", "訂閱", "sub"], ["food", "食品"], ["bank", "銀行"],
+  ["article", "筆記", "note"], ["routine", "例行"], ["commonaccount", "常用"],
+  ["trial-purchase", "試用", "trial"], ["reinstall", "重灌"],
+  ["commondocument", "文件"], ["music", "音樂"], ["podcast", "播客"],
+  ["financeinstrument2", "金融", "fi"], ["tubechannel", "頻道", "tube"],
+  ["manualprice", "比價"],
+];
+const inventory = new Map(catalog.map(([route]) => [route, []]));
+const readOnly = new Set(["reinstall", "manualprice"]);
+const id = "f1";
 const calls = [];
 const server = createServer(async (req, res) => {
   const key = req.method + " " + req.url;
@@ -64,23 +75,30 @@ const server = createServer(async (req, res) => {
   req.setEncoding("utf8");
   for await (const chunk of req) body += chunk;
   res.setHeader("Content-Type", "application/json");
-  switch (key) {
-    case "GET /api/subscription": return res.end(JSON.stringify([subscription]));
-    case "GET /api/food": return res.end(JSON.stringify(rows));
-    case "POST /api/food":
-      rows.push({ ...JSON.parse(body), $id: "f1" });
-      return res.end(JSON.stringify(rows[0]));
-    case "PUT /api/food/f1":
-      rows[0] = { ...JSON.parse(body), $id: "f1" };
-      return res.end(JSON.stringify(rows[0]));
-    case "DELETE /api/food/f1":
-      rows = [];
-      res.statusCode = 204;
-      return res.end();
-    default:
-      res.statusCode = 404;
-      res.end(JSON.stringify({ error: "Unknown route" }));
+  const [, prefix, route, item, ...extra] = req.url.split("/");
+  const rows = inventory.get(route);
+  if (prefix === "api" && rows && !extra.length) {
+    if (req.method === "GET" && item === undefined) return res.end(JSON.stringify(rows));
+    if (!readOnly.has(route)) {
+      if (req.method === "POST" && item === undefined && !rows.length) {
+        rows.push({ ...JSON.parse(body), $id: id });
+        return res.end(JSON.stringify(rows[0]));
+      }
+      if (item === id && rows[0]?.$id === id) {
+        if (req.method === "PUT") {
+          rows[0] = { ...JSON.parse(body), $id: id };
+          return res.end(JSON.stringify(rows[0]));
+        }
+        if (req.method === "DELETE") {
+          rows.pop();
+          res.statusCode = 204;
+          return res.end();
+        }
+      }
+    }
   }
+  res.statusCode = 404;
+  res.end(JSON.stringify({ error: "Unexpected request: " + key }));
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const env = { ...process.env, FENGBRO_BASE_URL: "http://127.0.0.1:" + server.address().port };
@@ -91,20 +109,51 @@ async function cli(...args) {
   return stdout;
 }
 try {
-  await cli("食品", "add", JSON.stringify(food));
-  assert.deepEqual(JSON.parse(await cli("食品", "list", "茶", "--json")), [{ ...food, $id: "f1" }]);
-  assert.deepEqual(JSON.parse(await cli("food", "list", "咖啡", "--json")), []);
-  assert.match(await cli("food", "list", "--csv"), /"茶,""綠"""/);
+  const listed = (await cli("modules")).trim().split(/\r?\n/).map(line => line.trim().split(/\s+/));
+  assert.deepEqual(listed, catalog);
+  for (const [route, label, alias] of catalog) {
+    console.log("Testing", route, label);
+    const payload = route === "food" ? food : { name: label + ',"範例"' };
+    const expectedRow = { ...payload, $id: id };
+    const rows = inventory.get(route);
+    const json = JSON.stringify(payload);
+    if (readOnly.has(route)) {
+      const secrets = route === "reinstall" ? { serial: "hidden-key", viewPassword: "hidden-pass" } : {};
+      rows.push({ ...expectedRow, ...secrets });
+      const before = calls.length;
+      for (const args of [["add", json], ["edit", id, json], ["delete", id, "--yes"]]) {
+        await assert.rejects(cli(route, ...args), { code: 1, stderr: /僅供查詢/ });
+      }
+      assert.equal(calls.length, before);
+    } else {
+      await cli(route, "add", json);
+      assert.deepEqual(rows, [expectedRow]);
+    }
+    const keyword = payload.name.split(",")[0];
+    assert.deepEqual(JSON.parse(await cli(label, "list", keyword, "--json")), [expectedRow]);
+    assert.deepEqual(JSON.parse(await cli(route, "list", "無此項目", "--json")), []);
+    assert.deepEqual(JSON.parse(await cli(route, "show", id)), expectedRow);
+    if (alias) assert.deepEqual(JSON.parse(await cli(alias, "--json")), [expectedRow]);
+    const csv = await cli(route, "list", "--csv");
+    assert.ok(csv.includes('"' + payload.name.replaceAll('"', '""') + '"'));
+    assert.doesNotMatch(csv, /hidden-key|hidden-pass|viewPassword|serial/);
+    if (!readOnly.has(route)) {
+      await cli(label, "edit", id, '{"name":"更新"}');
+      assert.deepEqual(rows, [{ ...expectedRow, name: "更新" }]);
+      const before = calls.length;
+      await assert.rejects(cli(route, "delete", id), { code: 1, stderr: /--yes/ });
+      assert.equal(calls.length, before);
+      await cli(route, "delete", id, "--yes");
+      assert.deepEqual(rows, []);
+      assert.deepEqual(JSON.parse(await cli(route, "--json")), []);
+    }
+    console.log("PASS", route, readOnly.has(route) ? "read-only" : "CRUD");
+  }
+  inventory.set("subscription", [subscription]);
+  inventory.set("food", [{ ...food, $id: id }]);
   const home = JSON.parse(await cli("首頁", "--json"));
-  assert.deepEqual(home.map(row => row.$id), ["s1", "f1"]);
-  await cli("food", "edit", "f1", '{"amount":3}');
-  assert.deepEqual(JSON.parse(await cli("food", "show", "f1")), { ...food, amount: 3, $id: "f1" });
-  const before = calls.length;
-  await assert.rejects(cli("food", "delete", "f1"), { code: 1, stderr: /--yes/ });
-  assert.equal(calls.length, before);
-  await cli("food", "delete", "f1", "--yes");
-  assert.deepEqual(JSON.parse(await cli("food", "--json")), []);
-  console.log("Passed: home, Chinese search, JSON, CSV, create, edit, show, guarded delete");
+  assert.deepEqual(home.map(row => row.$id), ["s1", id]);
+  console.log("Passed all", catalog.length, "modules and home");
 } finally {
   server.close();
 }
