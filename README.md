@@ -4,6 +4,38 @@
 
 日常入口是 `/` 的單頁模組切換，不是每個模組一條獨立路由。現況以 `app/page.tsx` 與 `docs/INDEX.md` 為準。
 
+## 終端機版 fengbro
+
+[下載 CLI 安裝檔（單一 Node.js 腳本）](https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro) · [查看原始碼](./cli/fengbro) · [參考專案 AppwriteCLIFengAI](https://github.com/huang1988pioneer/AppwriteCLIFengAI)
+
+需要 [Node.js 20 以上](https://nodejs.org/zh-tw/download)，無須安裝 npm 套件。macOS／Linux 可執行以下指令，重新執行即可更新。
+
+```bash
+mkdir -p "$HOME/.local/bin"
+curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$HOME/.local/bin/fengbro" &&
+  chmod +x "$HOME/.local/bin/fengbro"
+export PATH="$HOME/.local/bin:$PATH"
+fengbro --help
+```
+
+若新開終端機後找不到指令，將上面的 `export PATH` 加入 `~/.zshrc` 或 `~/.bashrc`。Windows 可將下載檔儲存為 `fengbro.cjs`，在下載目錄執行 `node .\fengbro.cjs --help`。
+
+CLI 預設連到 `http://localhost:3000`，請先啟動已設定 Appwrite 的網頁版，或用 `export FENGBRO_BASE_URL=https://你的部署網域` 指向自己的服務。CLI 使用伺服器端 Appwrite 設定，不會讀取瀏覽器切換的帳號。寫入前請先確認目標服務與資料。
+
+```bash
+fengbro                         # 互動選單
+fengbro modules                 # 列出 14 個模組及中英文別名
+fengbro home                    # 訂閱與食品日期清單，含逾期及未來七天
+fengbro sub list Netflix --json
+fengbro 食品 list --csv > food.csv
+fengbro 食品 add '{"name":"茶","amount":2,"todate":"2027-12-31"}'
+fengbro 食品 show ID            # 將 ID 換成清單中的實際 ID
+fengbro 食品 edit ID '{"amount":3}'
+fengbro 食品 delete ID --yes    # 確認後直接刪除
+```
+
+新增與編輯使用各模組 API 的 JSON 欄位。比價與重灌僅供查詢，重灌不輸出序號與查看密碼。匯出檔可能包含私人資料，請妥善保管。
+
 ## 功能
 
 ### 日常工作台（需 Appwrite）

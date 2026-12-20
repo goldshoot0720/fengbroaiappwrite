@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+const { parseArgs } = require("node:util");
+const { createInterface } = require("node:readline/promises");
+
+const modules = [
+  ["subscription", "訂閱", "sub"], ["food", "食品"], ["bank", "銀行"],
+  ["article", "筆記", "note"], ["routine", "例行"], ["commonaccount", "常用"],
+  ["trial-purchase", "試用", "trial"], ["reinstall", "重灌"],
+  ["commondocument", "文件"], ["music", "音樂"], ["podcast", "播客"],
+  ["financeinstrument2", "金融", "fi"], ["tubechannel", "頻道", "tube"],
+  ["manualprice", "比價"],
+];
+const help = `鋒兄 AI CLI · Node.js 20+
+fengbro modules                  列出模組
+fengbro home                     訂閱扣款與食品到期（含逾期，未來七天內）
+fengbro 食品 list [關鍵字]        搜尋清單，可省略 list 直接列出全部
+fengbro sub show ID              顯示一筆資料
+fengbro 食品 add '{"name":"茶","amount":2}'
+fengbro 食品 edit ID '{"amount":3}'
+fengbro 食品 delete ID --yes
+清單與首頁支援 --json 或 --csv。比價與重灌唯讀。
+FENGBRO_BASE_URL 預設為 http://localhost:3000，使用伺服器的 Appwrite 設定。`;
+
+async function request(route, method = "GET", payload) {
+  const base = process.env.FENGBRO_BASE_URL || "http://localhost:3000";
+  const url = new URL(base);
+  url.pathname = url.pathname.replace(/\/$/, "") + "/api/" + route;
+  const response = await fetch(url, {
+    method, redirect: "error", signal: AbortSignal.timeout(30000),
+    headers: payload ? { "Content-Type": "application/json" } : {},
+    body: payload && JSON.stringify(payload),
+  }).catch(() => { throw Error(`無法連線至 ${url.origin}，請檢查 FENGBRO_BASE_URL 和伺服器。`); });
+  if (response.status === 204) return { success: true };
+  const data = await response.json().catch(() => { throw Error(`HTTP ${response.status}，API 未回傳 JSON`); });
+  if (!response.ok) throw Error(`HTTP ${response.status} ${data?.error || response.statusText}`);
+  if (method === "GET" && !Array.isArray(data)) throw Error("API 未回傳清單");
+  if (route === "reinstall") {
+    for (const row of data) {
+      delete row.serial;
+      delete row.viewPassword;
+    }
+  }
+  return data;
+}
+
+function printRows(rows, options) {
+  if (options.json) return console.log(JSON.stringify(rows, null, 2));
+  if (!rows.length) return options.csv ? undefined : console.log("沒有符合的資料");
+  if (options.csv) {
+    const keys = [...new Set(rows.flatMap(Object.keys))];
+    const quote = value => {
+      const text = value != null && typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    console.log(keys.map(quote).join(","));
+    for (const row of rows) console.log(keys.map(key => quote(row[key])).join(","));
+    return;
+  }
+  console.table(rows.map(row => ({
+    ID: row.$id ?? row.id, 名稱: row.name ?? row.title ?? row.channelName ?? row.url ?? "—",
+    類別: row.module ?? row.category ?? "", 日期: row.date ?? row.nextdate ?? row.todate ?? "",
+    數量或金額: row.amount ?? row.price ?? row.balance ?? "",
+  })));
+}
+
+async function home() {
+  const limit = new Date();
+  limit.setDate(limit.getDate() + 7);
+  const cutoff = new Intl.DateTimeFormat("sv-SE").format(limit);
+  const groups = await Promise.all(["subscription", "food"].map(async (route, index) => {
+    const rows = await request(route);
+    return rows.map(row => ({
+      $id: row.$id, module: index ? "食品" : "訂閱", name: row.name,
+      date: String(index ? row.todate : row.nextdate).slice(0, 10),
+    })).filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date <= cutoff);
+  }));
+  return groups.flat().sort((a, b) => a.date.localeCompare(b.date));
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { help: { type: "boolean", short: "h" }, json: { type: "boolean" },
+      csv: { type: "boolean" }, yes: { type: "boolean" } },
+  });
+  if (values.json && values.csv) throw Error("--json 和 --csv 只能擇一");
+  let [command, action = "list", ...args] = positionals;
+  if (values.help || command === "help") return console.log(help);
+  if (!command && process.stdin.isTTY) {
+    const input = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      console.log("0 首頁", ...modules.map(([, name], i) => (i + 1) + " " + name));
+      const choice = (await input.question("輸入編號或模組名稱，Enter 離開 › ")).trim();
+      if (!choice) return;
+      command = choice === "0" ? "home" : modules[Number(choice) - 1]?.[0] ?? choice;
+    } finally { input.close(); }
+  }
+  if (!command) return console.log(help);
+  if (command === "modules") return console.log(modules.map(names => names.join("  ")).join("\n"));
+  if (command === "home" || command === "首頁") return printRows(await home(), values);
+  const route = modules.find(names => names.includes(command))?.[0];
+  if (!route) throw Error("未知模組，請執行 fengbro modules");
+  if (action === "list" && args.length <= 1) {
+    const term = args[0]?.toLowerCase();
+    const rows = await request(route);
+    return printRows(term ? rows.filter(row => Object.values(row).some(value =>
+      String(value).toLowerCase().includes(term))) : rows, values);
+  }
+  const count = new Map([["show", 1], ["add", 1], ["edit", 2], ["delete", 1]]);
+  if (args.length !== count.get(action) || values.csv) throw Error(help);
+  const id = args[0];
+  if (action !== "add" && !/^[A-Za-z0-9][\w.-]*$/.test(id)) throw Error("無效的 ID");
+  if (action !== "show" && ["manualprice", "reinstall"].includes(route)) throw Error("此模組僅供查詢");
+  if (action === "delete" && !values.yes) throw Error("刪除需加上 --yes 確認");
+  let body;
+  if (action === "add" || action === "edit") {
+    try { body = JSON.parse(args.at(-1)); } catch { throw Error("請輸入有效的 JSON 物件"); }
+    if (!body || typeof body !== "object" || Array.isArray(body) || !Object.keys(body).length ||
+        Object.keys(body).some(key => key.startsWith("$"))) throw Error("請提供可寫入的欄位");
+  }
+  if (action === "show" || action === "edit") {
+    const row = (await request(route)).find(item => (item.$id ?? item.id) === id);
+    if (!row) throw Error("找不到指定的 ID");
+    if (action === "show") return console.log(JSON.stringify(row, null, 2));
+    const fields = Object.entries(row).filter(([key]) => !key.startsWith("$"));
+    body = { ...Object.fromEntries(fields), ...body };
+  }
+  const method = { add: "POST", edit: "PUT", delete: "DELETE" }[action];
+  const result = await request(action === "add" ? route : route + "/" + id, method, body);
+  console.log(JSON.stringify(result, null, 2));
+}
+
+main().catch(error => {
+  console.error("錯誤：" + error.message);
+  process.exitCode = 1;
+});
