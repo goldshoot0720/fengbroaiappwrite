@@ -1,0 +1,65 @@
+name: PWA Release
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: pwa-release-${{ github.event.deployment.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production' &&
+       github.event.deployment_status.creator.login == 'vercel[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.deployment.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish deployed web changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SHA" HEAD
+          deployment=$(gh api "repos/$GH_REPO/deployments?environment=Production&sha=$SHA" \
+            --jq '[.[] | select(.creator.login == "vercel[bot]")][0].id // empty')
+          test -n "$deployment"
+          state=$(gh api "repos/$GH_REPO/deployments/$deployment/statuses" \
+            --jq '.[0] | select(.creator.login == "vercel[bot]") | .state')
+          test "$state" = success
+
+          tag="pwa-${SHA:0:7}"
+          if git rev-parse --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-list -1 "$tag")" = "$SHA"
+            if gh release view "$tag" >/dev/null; then exit 0; fi
+          fi
+          previous=$(git describe --tags --match 'pwa-*' --abbrev=0 "$SHA^" 2>/dev/null || true)
+          notes="$RUNNER_TEMP/notes.md"
+          echo '[開啟正式站](https://fengbroaiappwrite.vercel.app/) · [下載原生安裝包](https://github.com/'"$GH_REPO"'/releases/latest)' > "$notes"
+          if [[ -n "$previous" ]]; then
+            paths=(app components config hooks lib public types next.config.ts package.json package-lock.json vercel.json)
+            if git diff --quiet "$previous" "$SHA" -- "${paths[@]}"; then
+              echo "No web changes since $previous"
+              exit 0
+            fi
+            echo >> "$notes"
+            git log --format='- %s (%h)' "$previous..$SHA" -- "${paths[@]}" >> "$notes"
+          fi
+          gh release create "$tag" --target "$SHA" --latest=false \
+            --title "鋒兄 AI Appwrite PWA · ${SHA:0:7}" --notes-file "$notes"
