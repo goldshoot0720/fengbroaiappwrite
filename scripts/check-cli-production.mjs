@@ -1,4 +1,4 @@
-// Manual, read-only compatibility check. Never print API responses or save them to disk.
+// Scheduled and manual read-only compatibility check. Never print API responses or save them to disk.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -16,14 +16,25 @@ const fields = {
   tubechannel: ["sourceUrl"], manualprice: ["name"],
 };
 const emptySamples = {
+  subscription: { name: "Sub", nextdate: "2026-01-01", price: 1 },
+  food: { name: "Food", todate: "2026-01-01", amount: 1 },
+  bank: { name: "Bank", expiry: null, deposit: 0 },
+  article: { title: "Note", newDate: "2026-01-01" },
+  routine: { name: "Task", lastdate1: "2026-01-01" },
+  commonaccount: { name: "Site" },
+  reinstall: { name: "App", subscriptionPrice: 0, serial: "sample", viewPassword: "sample" },
+  commondocument: { name: "Document" }, financeinstrument2: { name: "Instrument" },
   "trial-purchase": { name: "Trial", eventDate: "2026-01-01", firstPurchasePrice: 0 },
   music: { name: "Music", lyrics: "test" }, podcast: { name: "Podcast", file: "audio" },
   tubechannel: { sourceUrl: "https://example.org/channel", alias: "" },
   manualprice: { name: "Price", id: "sample", currency: "TWD", records: [] },
 };
 
+// Only locally defined diagnostics may appear in public Actions logs.
+class CheckFailure extends Error {}
+
 function check(ok, message) {
-  if (!ok) throw Error(message);
+  if (!ok) throw new CheckFailure(message);
 }
 
 async function get(route) {
@@ -32,7 +43,7 @@ async function get(route) {
     method: "GET", redirect: "error", signal: AbortSignal.timeout(45000),
   });
   check(res.ok, "HTTP " + res.status);
-  return res.json().catch(() => { throw Error("invalid JSON"); });
+  return res.json().catch(() => { throw new CheckFailure("invalid JSON"); });
 }
 
 // Replay a single live GET snapshot in isolated CLI processes for consistent comparisons.
@@ -44,7 +55,7 @@ function render(route, rows, flag) {
   });
   check(result.status === 0, "CLI process failed");
   if (flag === "--csv") return result.stdout.split("\n")[0];
-  try { return JSON.parse(result.stdout); } catch { throw Error("invalid CLI output"); }
+  try { return JSON.parse(result.stdout); } catch { throw new CheckFailure("invalid CLI output"); }
 }
 
 function verify(route, rows) {
@@ -75,7 +86,12 @@ function verify(route, rows) {
 }
 
 async function test() {
-  const stats = await get("database-stats");
+  check(Object.keys(fields).length === 14, "module count");
+  const registry = spawnSync(process.execPath, [fileURLToPath(new URL("../cli/fengbro", import.meta.url)), "modules"],
+    { encoding: "utf8", timeout: 10000 });
+  const routes = registry.stdout?.trim().split(/\r?\n/).map(line => line.split(/\s+/)[0]);
+  check(registry.status === 0 && isDeepStrictEqual(routes?.sort(), Object.keys(fields).sort()), "module registry");
+  let stats;
   let passed = 0;
   for (const route of Object.keys(fields)) {
     try {
@@ -84,6 +100,7 @@ async function test() {
       verify(route, rows);
       if (!rows.length) {
         const name = route === "trial-purchase" ? "trialpurchase" : route;
+        stats ??= await get("database-stats");
         const table = stats.collections.find(t => t.name === name);
         check(table && table.columnCount > 0 && table.documentCount === 0 &&
           table.schemaMismatch === false && !table.error && !table.documentsError &&
@@ -91,10 +108,10 @@ async function test() {
         check(Object.hasOwn(emptySamples, route), "no sample for empty table");
         verify(route, [{ ...(route === "manualprice" ? {} : { $id: "sample" }), ...emptySamples[route] }]);
       }
-      console.log("PASS", route, rows.length ? "live rows" : "empty: schema + synthetic sample");
+      console.log("PASS", route);
       passed++;
     } catch (error) {
-      console.error("FAIL", route, error.constructor === Error ? error.message : "request or data shape");
+      console.error("FAIL", route, error instanceof CheckFailure ? error.message : "request or data shape");
       process.exitCode = 1;
     }
   }
@@ -112,5 +129,10 @@ if (process.argv[2] === "--replay") {
   console.table = rows => console.log(JSON.stringify(rows));
   createRequire(import.meta.url)("../cli/fengbro");
 } else {
-  await test();
+  try {
+    await test();
+  } catch (error) {
+    console.error("FAIL", error instanceof CheckFailure ? error.message : "compatibility check failed");
+    process.exitCode = 1;
+  }
 }

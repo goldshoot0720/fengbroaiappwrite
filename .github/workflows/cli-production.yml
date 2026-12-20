@@ -1,0 +1,30 @@
+name: CLI production read-only
+on:
+  schedule:
+    - cron: '17 1 * * *' # 09:17 Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-production-read-only
+  cancel-in-progress: false
+
+jobs:
+  compatibility:
+    if: github.ref == 'refs/heads/main' && github.repository == 'goldshoot0720/fengbroaiappwrite'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check 14 modules using production GET requests
+        run: |
+          ulimit -c 0
+          node scripts/check-cli-production.mjs
