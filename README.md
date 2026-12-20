@@ -20,7 +20,9 @@ fengbro --help
 
 若新開終端機後找不到指令，將上面的 `export PATH` 加入 `~/.zshrc` 或 `~/.bashrc`。Windows 可將下載檔儲存為 `fengbro.cjs`，在下載目錄執行 `node .\fengbro.cjs --help`。
 
-CLI 預設連到 `http://localhost:3000`，請先啟動已設定 Appwrite 的網頁版，或用 `export FENGBRO_BASE_URL=https://你的部署網域` 指向自己的服務。CLI 使用伺服器端 Appwrite 設定，不會讀取瀏覽器切換的帳號。寫入前請先確認目標服務與資料。
+CLI 預設連到[鋒兄 AI 正式站](https://fengbroaiappwrite.vercel.app/)，安裝後可直接執行 `fengbro home`，無須啟動本機伺服器。已安裝舊版的使用者請重新執行上方安裝指令。
+
+**新增、編輯與刪除會直接變更正式站資料。** CLI 使用伺服器端的 Appwrite 設定，不會讀取瀏覽器切換的帳號。若要改用其他部署，可設定 `FENGBRO_BASE_URL`。例如執行 `FENGBRO_BASE_URL=http://localhost:3000 fengbro home` 可單次查詢本機服務。若先前已設定環境變數，執行 `unset FENGBRO_BASE_URL` 即可恢復預設連線。
 
 ```bash
 fengbro                         # 互動選單

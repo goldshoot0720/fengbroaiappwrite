@@ -2,6 +2,7 @@
 const { parseArgs } = require("node:util");
 const { createInterface } = require("node:readline/promises");
 
+const defaultBase = "https://fengbroaiappwrite.vercel.app";
 const modules = [
   ["subscription", "訂閱", "sub"], ["food", "食品"], ["bank", "銀行"],
   ["article", "筆記", "note"], ["routine", "例行"], ["commonaccount", "常用"],
@@ -19,10 +20,10 @@ fengbro 食品 add '{"name":"茶","amount":2}'
 fengbro 食品 edit ID '{"amount":3}'
 fengbro 食品 delete ID --yes
 清單與首頁支援 --json 或 --csv。比價與重灌唯讀。
-FENGBRO_BASE_URL 預設為 http://localhost:3000，使用伺服器的 Appwrite 設定。`;
+FENGBRO_BASE_URL 預設為 ${defaultBase}，使用伺服器的 Appwrite 設定。`;
 
 async function request(route, method = "GET", payload) {
-  const base = process.env.FENGBRO_BASE_URL || "http://localhost:3000";
+  const base = process.env.FENGBRO_BASE_URL || defaultBase;
   const url = new URL(base);
   url.pathname = url.pathname.replace(/\/$/, "") + "/api/" + route;
   const response = await fetch(url, {
