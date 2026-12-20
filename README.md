@@ -23,17 +23,18 @@ fengbro --help
 
 新開 CMD 視窗時，重新執行上面的 `doskey` 那一行，或直接用 `node "%LOCALAPPDATA%\fengbro\fengbro.cjs" home`。
 
-### Windows PowerShell
+### Windows PowerShell（.ps1）
+
+下載並執行 [install.ps1 安裝腳本](https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1)。腳本會將 CLI 安裝至 `%LOCALAPPDATA%\fengbro`，並將該目錄加入使用者的 PATH，無須修改 PowerShell 設定檔。
 
 ```powershell
-$dir = Join-Path $env:LOCALAPPDATA 'fengbro'
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro' -OutFile (Join-Path $dir 'fengbro.cjs')
-function fengbro { node "$env:LOCALAPPDATA\fengbro\fengbro.cjs" @args }
+$installer = Join-Path $env:TEMP 'install-fengbro.ps1'
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1' -OutFile $installer
+& $installer
 fengbro --help
 ```
 
-若要讓新視窗也能直接執行 `fengbro`，將上面的 `function fengbro` 那一行加入 PowerShell 的 `$PROFILE`。也可直接執行 `node "$env:LOCALAPPDATA\fengbro\fengbro.cjs" home`。
+若系統的執行原則禁止執行腳本，可改用上方 CMD 安裝方式。安裝成功後，若其他已開啟的終端機找不到 `fengbro`，請完全關閉並重新開啟終端機。
 
 ### macOS（zsh）
 
