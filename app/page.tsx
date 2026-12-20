@@ -223,18 +223,36 @@ export default function DashboardPage() {
   const [appwriteSetupMissing, setAppwriteSetupMissing] = useState(false);
 
   useEffect(() => {
+    let initial = "home";
     try {
-      setCurrentModule(normalizeStoredModule(
-        window.localStorage.getItem(LAST_MODULE_STORAGE_KEY) || "home"
-      ));
+      initial = normalizeStoredModule(
+        window.history.state?.fengbroModule || window.localStorage.getItem(LAST_MODULE_STORAGE_KEY) || "home"
+      );
     } catch {
       // Keep the homepage when localStorage is unavailable.
     }
     setAppwriteSetupMissing(!hasRequiredAppwriteConfig({ requireApiKey: true }));
+    setCurrentModule(initial);
+    window.history.replaceState({ ...window.history.state, fengbroModule: initial }, "");
     setSetupChecked(true);
+    const restore = (event: PopStateEvent) => {
+      const id = event.state?.fengbroModule;
+      if (typeof id !== "string") return;
+      setCurrentModule(id);
+      try {
+        window.localStorage.setItem(LAST_MODULE_STORAGE_KEY, id);
+      } catch {
+        // History navigation still works without storage.
+      }
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, []);
 
   const handleModuleChange = useCallback((moduleId: string) => {
+    if (window.history.state?.fengbroModule !== moduleId) {
+      window.history.pushState({ fengbroModule: moduleId }, "");
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
     setCurrentModule(moduleId);
     try {

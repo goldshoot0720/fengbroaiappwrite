@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fengbro-ai-v16';
+const CACHE_NAME = 'fengbro-ai-v17';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -309,7 +309,14 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(OFFLINE_URL))
+      fetch(request)
+        .then(async (response) => {
+          if (requestUrl.pathname === '/' && [502, 503, 504].includes(response.status)) {
+            return (await caches.match(OFFLINE_URL)) || response;
+          }
+          return response;
+        })
+        .catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
