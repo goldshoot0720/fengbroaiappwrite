@@ -8,21 +8,68 @@
 
 [下載 CLI 安裝檔（單一 Node.js 腳本）](https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro) · [查看原始碼](./cli/fengbro) · [參考專案 AppwriteCLIFengAI](https://github.com/huang1988pioneer/AppwriteCLIFengAI)
 
-需要 [Node.js 20 以上](https://nodejs.org/zh-tw/download)，無須安裝 npm 套件。macOS／Linux 可執行以下指令，重新執行即可更新。
+請先安裝 [Node.js 20 以上](https://nodejs.org/zh-tw/download)，開啟新終端機並用 `node --version` 確認版本。依照使用的終端機選一組命令，重新執行即可更新。無須安裝 npm 套件或啟動本機伺服器。
+
+### Windows CMD（命令提示字元）
+
+在 CMD 視窗逐行執行，使用 Windows 內建的 `curl.exe` 下載。
+
+```cmd
+if not exist "%LOCALAPPDATA%\fengbro" mkdir "%LOCALAPPDATA%\fengbro"
+curl.exe -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "%LOCALAPPDATA%\fengbro\fengbro.cjs"
+doskey fengbro=node "%LOCALAPPDATA%\fengbro\fengbro.cjs" $*
+fengbro --help
+```
+
+新開 CMD 視窗時，重新執行上面的 `doskey` 那一行，或直接用 `node "%LOCALAPPDATA%\fengbro\fengbro.cjs" home`。
+
+### Windows PowerShell
+
+```powershell
+$dir = Join-Path $env:LOCALAPPDATA 'fengbro'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro' -OutFile (Join-Path $dir 'fengbro.cjs')
+function fengbro { node "$env:LOCALAPPDATA\fengbro\fengbro.cjs" @args }
+fengbro --help
+```
+
+若要讓新視窗也能直接執行 `fengbro`，將上面的 `function fengbro` 那一行加入 PowerShell 的 `$PROFILE`。也可直接執行 `node "$env:LOCALAPPDATA\fengbro\fengbro.cjs" home`。
+
+### macOS（zsh）
+
+```zsh
+mkdir -p "$HOME/.local/bin"
+curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$HOME/.local/bin/fengbro" &&
+  chmod +x "$HOME/.local/bin/fengbro"
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.zshrc" 2>/dev/null || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
+export PATH="$HOME/.local/bin:$PATH"
+fengbro --help
+```
+
+### Linux（Bash）
 
 ```bash
 mkdir -p "$HOME/.local/bin"
 curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$HOME/.local/bin/fengbro" &&
   chmod +x "$HOME/.local/bin/fengbro"
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc" 2>/dev/null || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
 export PATH="$HOME/.local/bin:$PATH"
 fengbro --help
 ```
 
-若新開終端機後找不到指令，將上面的 `export PATH` 加入 `~/.zshrc` 或 `~/.bashrc`。Windows 可將下載檔儲存為 `fengbro.cjs`，在下載目錄執行 `node .\fengbro.cjs --help`。
+### 使用方式
 
 CLI 預設連到[鋒兄 AI 正式站](https://fengbroaiappwrite.vercel.app/)，安裝後可直接執行 `fengbro home`，無須啟動本機伺服器。已安裝舊版的使用者請重新執行上方安裝指令。
 
-**新增、編輯與刪除會直接變更正式站資料。** CLI 使用伺服器端的 Appwrite 設定，不會讀取瀏覽器切換的帳號。若要改用其他部署，可設定 `FENGBRO_BASE_URL`。例如執行 `FENGBRO_BASE_URL=http://localhost:3000 fengbro home` 可單次查詢本機服務。若先前已設定環境變數，執行 `unset FENGBRO_BASE_URL` 即可恢復預設連線。
+**新增、編輯與刪除會直接變更正式站資料。** CLI 使用伺服器端的 Appwrite 設定，不會讀取瀏覽器切換的帳號。若要改用其他部署，可設定 `FENGBRO_BASE_URL`。以下命令只影響目前的終端機工作階段。
+
+| 終端機 | 切換至本機 | 恢復正式站 |
+| --- | --- | --- |
+| CMD | `set "FENGBRO_BASE_URL=http://localhost:3000"` | `set "FENGBRO_BASE_URL="` |
+| PowerShell | `$env:FENGBRO_BASE_URL = 'http://localhost:3000'` | `Remove-Item Env:FENGBRO_BASE_URL -ErrorAction SilentlyContinue` |
+| macOS／Linux | `export FENGBRO_BASE_URL=http://localhost:3000` | `unset FENGBRO_BASE_URL` |
+
+以下範例使用 Bash／zsh 語法。Windows 的 JSON 引號處理方式可能不同。
 
 ```bash
 fengbro                         # 互動選單
