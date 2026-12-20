@@ -1,3 +1,6 @@
+import { execFile } from "node:child_process";
+import { createServer } from "node:http";
+import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,3 +43,68 @@ const modules = portable ? run("node", installed, "modules") : windows
 console.log(modules);
 assert.match(modules, /^subscription\s/m);
 assert.match(modules, /^food\s/m);
+
+// Exercise the installed script with disposable data. Block non-local fetches
+// even if the CLI stops honoring FENGBRO_BASE_URL.
+writeFileSync(join(cwd, "local-only.cjs"), `
+const request = global.fetch;
+global.fetch = (url, options) => {
+  if (new URL(url).origin !== process.env.FENGBRO_BASE_URL) throw Error("Unexpected API origin");
+  return request(url, options);
+};
+`);
+const food = { name: '茶,"綠"', amount: 2, todate: "2000-01-02" };
+const subscription = { $id: "s1", name: "影音", nextdate: "2000-01-01" };
+let rows = [];
+const calls = [];
+const server = createServer(async (req, res) => {
+  const key = req.method + " " + req.url;
+  calls.push(key);
+  let body = "";
+  req.setEncoding("utf8");
+  for await (const chunk of req) body += chunk;
+  res.setHeader("Content-Type", "application/json");
+  switch (key) {
+    case "GET /api/subscription": return res.end(JSON.stringify([subscription]));
+    case "GET /api/food": return res.end(JSON.stringify(rows));
+    case "POST /api/food":
+      rows.push({ ...JSON.parse(body), $id: "f1" });
+      return res.end(JSON.stringify(rows[0]));
+    case "PUT /api/food/f1":
+      rows[0] = { ...JSON.parse(body), $id: "f1" };
+      return res.end(JSON.stringify(rows[0]));
+    case "DELETE /api/food/f1":
+      rows = [];
+      res.statusCode = 204;
+      return res.end();
+    default:
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: "Unknown route" }));
+  }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const env = { ...process.env, FENGBRO_BASE_URL: "http://127.0.0.1:" + server.address().port };
+const execute = promisify(execFile);
+async function cli(...args) {
+  const { stdout } = await execute(process.execPath, ["--require", "./local-only.cjs", installed, ...args],
+    { cwd, env, timeout: 15000 });
+  return stdout;
+}
+try {
+  await cli("食品", "add", JSON.stringify(food));
+  assert.deepEqual(JSON.parse(await cli("食品", "list", "茶", "--json")), [{ ...food, $id: "f1" }]);
+  assert.deepEqual(JSON.parse(await cli("food", "list", "咖啡", "--json")), []);
+  assert.match(await cli("food", "list", "--csv"), /"茶,""綠"""/);
+  const home = JSON.parse(await cli("首頁", "--json"));
+  assert.deepEqual(home.map(row => row.$id), ["s1", "f1"]);
+  await cli("food", "edit", "f1", '{"amount":3}');
+  assert.deepEqual(JSON.parse(await cli("food", "show", "f1")), { ...food, amount: 3, $id: "f1" });
+  const before = calls.length;
+  await assert.rejects(cli("food", "delete", "f1"), { code: 1, stderr: /--yes/ });
+  assert.equal(calls.length, before);
+  await cli("food", "delete", "f1", "--yes");
+  assert.deepEqual(JSON.parse(await cli("food", "--json")), []);
+  console.log("Passed: home, Chinese search, JSON, CSV, create, edit, show, guarded delete");
+} finally {
+  server.close();
+}
