@@ -12,50 +12,65 @@
 
 ### Windows CMD（命令提示字元）
 
-在 CMD 視窗逐行執行，使用 Windows 內建的 `curl.exe` 下載。
+在 CMD 視窗執行以下命令。Windows 內建的 `curl.exe` 會下載安裝腳本，再由 Windows PowerShell 執行。最後一行讓目前的 CMD 視窗也能使用新指令。
 
 ```cmd
-if not exist "%LOCALAPPDATA%\fengbro" mkdir "%LOCALAPPDATA%\fengbro"
-curl.exe -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "%LOCALAPPDATA%\fengbro\fengbro.cjs"
-doskey fengbro=node "%LOCALAPPDATA%\fengbro\fengbro.cjs" $*
-fengbro --help
+curl.exe -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1 -o "%TEMP%\install-fengbro.ps1" && powershell.exe -NoProfile -File "%TEMP%\install-fengbro.ps1"
+set "PATH=%LOCALAPPDATA%\fengbro;%PATH%" && fengbro --help
 ```
-
-新開 CMD 視窗時，重新執行上面的 `doskey` 那一行，或直接用 `node "%LOCALAPPDATA%\fengbro\fengbro.cjs" home`。
 
 ### Windows PowerShell（.ps1）
 
 下載並執行 [install.ps1 安裝腳本](https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1)。腳本會將 CLI 安裝至 `%LOCALAPPDATA%\fengbro`，並將該目錄加入使用者的 PATH，無須修改 PowerShell 設定檔。
 
 ```powershell
-$installer = Join-Path $env:TEMP 'install-fengbro.ps1'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1' -OutFile $installer
+$installer = Join-Path $env:TEMP "fengbro-$([guid]::NewGuid()).ps1"
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/install.ps1' -OutFile $installer -ErrorAction Stop
 & $installer
 fengbro --help
 ```
 
-若系統的執行原則禁止執行腳本，可改用上方 CMD 安裝方式。安裝成功後，若其他已開啟的終端機找不到 `fengbro`，請完全關閉並重新開啟終端機。
+兩種 Windows 安裝方式共用同一支腳本。其他已開啟的終端機需重新啟動才會讀到新的 PATH。
+
+若系統不允許執行 `.ps1`，可在 CMD 或 PowerShell 使用下列命令，不需變更執行原則。請在自己的使用者目錄執行，之後以 `node ./fengbro.cjs home` 呼叫 CLI。
+
+```cmd
+curl.exe -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o fengbro.cjs
+node ./fengbro.cjs --help
+```
 
 ### macOS（zsh）
 
 ```zsh
-mkdir -p "$HOME/.local/bin"
-curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$HOME/.local/bin/fengbro" &&
-  chmod +x "$HOME/.local/bin/fengbro"
-grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.zshrc" 2>/dev/null || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
-export PATH="$HOME/.local/bin:$PATH"
-fengbro --help
+(
+  bin="$HOME/.local/bin"
+  mkdir -p "$bin" || exit 1
+  tmp=$(mktemp "$bin/.fengbro.XXXXXX") || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$tmp" || exit 1
+  node --check < "$tmp" || exit 1
+  chmod +x "$tmp" || exit 1
+  mv -f "$tmp" "$bin/fengbro" || exit 1
+  line='export PATH="$HOME/.local/bin:$PATH"'
+  grep -qxF "$line" "$HOME/.zshrc" 2>/dev/null || printf '\n%s\n' "$line" >> "$HOME/.zshrc"
+) && export PATH="$HOME/.local/bin:$PATH" && fengbro --help
 ```
 
 ### Linux（Bash）
 
 ```bash
-mkdir -p "$HOME/.local/bin"
-curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$HOME/.local/bin/fengbro" &&
-  chmod +x "$HOME/.local/bin/fengbro"
-grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc" 2>/dev/null || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
-export PATH="$HOME/.local/bin:$PATH"
-fengbro --help
+(
+  bin="$HOME/.local/bin"
+  mkdir -p "$bin" || exit 1
+  tmp=$(mktemp "$bin/.fengbro.XXXXXX") || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL https://raw.githubusercontent.com/goldshoot0720/fengbroaiappwrite/main/cli/fengbro -o "$tmp" || exit 1
+  node --check < "$tmp" || exit 1
+  chmod +x "$tmp" || exit 1
+  mv -f "$tmp" "$bin/fengbro" || exit 1
+  line='export PATH="$HOME/.local/bin:$PATH"'
+  grep -qxF "$line" "$HOME/.bashrc" 2>/dev/null || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
+) && export PATH="$HOME/.local/bin:$PATH" && fengbro --help
 ```
 
 ### 使用方式
