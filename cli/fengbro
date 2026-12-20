@@ -58,9 +58,9 @@ function printRows(rows, options) {
     return;
   }
   console.table(rows.map(row => ({
-    ID: row.$id ?? row.id, 名稱: row.name ?? row.title ?? row.channelName ?? row.url ?? "—",
-    類別: row.module ?? row.category ?? "", 日期: row.date ?? row.nextdate ?? row.todate ?? "",
-    數量或金額: row.amount ?? row.price ?? row.balance ?? "",
+    ID: row.$id ?? row.id, 名稱: row.name ?? row.title ?? row.channelName ?? (row.alias || row.sourceUrl) ?? row.url ?? "—",
+    類別: row.module ?? row.category ?? row.group ?? "", 日期: row.date ?? row.nextdate ?? row.todate ?? row.expiry ?? row.newDate ?? row.lastdate1 ?? row.eventDate ?? "",
+    數量或金額: row.amount ?? row.price ?? row.balance ?? row.deposit ?? row.firstPurchasePrice ?? row.subscriptionPrice ?? "",
   })));
 }
 
