@@ -90,10 +90,23 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (!request.isForMainFrame() || isFinishing()) return;
+            if (request.isForMainFrame()) offerRetry(request);
+        }
+
+        @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                                  WebResourceResponse response) {
+            int status = response.getStatusCode();
+            if (request.isForMainFrame() && status >= 502 && status <= 504) offerRetry(request);
+        }
+
+        private void offerRetry(WebResourceRequest request) {
+            if (isFinishing() || isDestroyed()) return;
+            Uri failed = request.getUrl();
+            String target = trusted(failed) && "GET".equals(request.getMethod())
+                ? failed.toString() : HOME.toString();
             new AlertDialog.Builder(MainActivity.this).setTitle("無法載入鋒兄 AI")
                 .setMessage("請檢查網路連線後重試。")
-                .setPositiveButton("重試", (dialog, which) -> site.loadUrl(HOME.toString()))
+                .setPositiveButton("重試", (dialog, which) -> site.loadUrl(target))
                 .setNegativeButton("取消", null).show();
         }
 

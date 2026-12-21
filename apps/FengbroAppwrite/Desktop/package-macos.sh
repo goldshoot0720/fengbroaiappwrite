@@ -14,5 +14,6 @@ for size in 16 32 128 256 512; do
   sips -z "$pixels" "$pixels" ../Icon.png --out "bin/AppIcon.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns bin/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
+sh ../Apple/set-version.sh "$app/Contents/Info.plist"
 codesign --force --deep --sign - "$app"
 codesign --verify --strict --deep "$app"
